@@ -27,6 +27,9 @@
     {group:"Local Testing",name:"Lag Simulation (Local)"},
     {group:"Local Testing",name:"Crash Recovery Test (Local)"}
   );
+  // Temporarily hide the gun tools that have caused unstable frame spikes on Quest.
+  const disabledUnstableGuns = new Set(["Teleport Gun","Snowball Gun","Balloon Gun","Confetti Gun","Firework Gun"]);
+  for (let i = entries.length - 1; i >= 0; i--) if (disabledUnstableGuns.has(entries[i].name)) entries.splice(i, 1);
 
   // These entries stay visible but disabled because they target other players,
   // evade moderation, or disrupt shared rooms.
@@ -111,12 +114,12 @@
   let searchQuery="", favoritesOnly=false;
   const favoriteNames=new Set();
   // Category-first navigation keeps the controller menu easy to browse.
-  const categoryNames=["Movement & Teleport","Player Appearance","World Environment","Local Features","Effect Guns","Soundboard","Menu & UI","Other Mods"];
+  const categoryNames=["Movement & Teleport","Player Appearance","World Environment","Local Features","Soundboard","Menu & UI","Other Mods"];
   let activeCategory=null;
   const appearanceNames=new Set(["Ghost Monke","Invis Monke","Semi-Invis","Headless","Upside Down Head","Backwards Head","T-Pose","Floppy Arms","Long Neck","Big Monke","Small Monke","Giant Monke","Micro Monke","Flat Monke","Stretch Monke","RGB Monke","Rainbow Fur","Strobe Color","Random Color","Custom Color","Golden Monke","Ghost Shader","Wireframe Monke","Cosmetx","Remove Cosmetics","Random Cosmetics"]);
   const environmentNames=new Set(["Day","Night","Sunset","Sunrise","Rain","Snow","Clear Weather","Fog","No Fog","Fullbright","Disco Sky","Galaxy Sky","Void Sky","Day Lobby","Night Lobby","Disco Lobby","Wireframe World","Night Vision","Thermal Vision","Map"]);
   const soundNames=new Set(["Soundboard","TTS","Voice Pitch Changer","Echo Mic","Robot Voice","Vine Boom","Metal Pipe","Taco Bell","Airhorn","Windows XP Error","Windows XP Shutdown","Bruh","Scream","Police Siren","Fart Reverb","Rizz","Emotional Damage","Among Us","Minecraft Villager","Minecraft Hurt","Roblox Oof","Boing","Cartoon Slip","Bonk","Applause","Cricket Chirp","Sad Trombone","FNAF Jumpscare","Mario Jump","Sonic Ring","Dial-Up Internet","Samsung Notification","Discord Ping","Discord Join","Discord Leave","Bass Boost","Chipmunk Voice","Deep Voice","Loopback"]);
-  const effectGunNames=new Set(["Snowball Gun","Balloon Gun","Confetti Gun","Firework Gun"]);
+  const effectGunNames=new Set();
   const localNames=new Set(["FPS Boost","Low Graphics","Disable Shadows","Disable Particles","FPS Counter","Lag Simulation (Local)","Crash Recovery Test (Local)","Checkpoint","Favorites","Search Bar"]);
   function categoryFor(e){
     const n=e.name;
