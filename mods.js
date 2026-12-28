@@ -64,8 +64,13 @@
     if(n==="Zoom Out"){camera.fov=Math.min(110,camera.fov+8);camera.updateProjectionMatrix();active[n]=true;return;}
     if(n==="First Person Camera"){camera.position.set(0,1.6,0);active[n]=true;active["Third Person Camera"]=false;return;}
     if(n==="Third Person Camera"){camera.position.set(0,2.3,3.5);active[n]=true;active["First Person Camera"]=false;return;}
-    if(n==="Disable Shadows"){renderer.shadowMap.enabled=false;active[n]=!active[n];if(active[n])renderer.shadowMap.enabled=false;else renderer.shadowMap.enabled=true;return;}
-    if(n==="FPS Counter"){active[n]=!active[n];toastSafe("FPS counter "+(active[n]?"enabled":"disabled"));return;}
+    if(n==="Disable Shadows"){
+      active[n]=!active[n];
+      if(active[n]){shadowsOld=renderer.shadowMap.enabled;renderer.shadowMap.enabled=false;}
+      else if(shadowsOld!==null){renderer.shadowMap.enabled=shadowsOld;shadowsOld=null;}
+      return;
+    }
+    if(n==="FPS Counter"){active[n]=!active[n];toastSafe("FPS counter "+(active[n]?"enabled":"disabled"));draw();return;}
     if(n==="Reset Settings"){Object.keys(active).forEach(k=>active[k]=false);POW.fly=POW.speed=POW.moon=false;setGravity(9.8);camera.position.set(0,1.6,0);camera.fov=baseFov;camera.updateProjectionMatrix();applyPhysics();applyNight();return;}
     if(n==="Fullbright"){
       active[n]=!active[n];
@@ -87,6 +92,7 @@
       POW.fly=POW.speed=POW.moon=false;applyPhysics();
       camera.fov=baseFov;camera.updateProjectionMatrix();
       if(fullbrightOld){hemi.intensity=fullbrightOld.h;sun.intensity=fullbrightOld.s;fullbrightOld=null;}
+      if(shadowsOld!==null){renderer.shadowMap.enabled=shadowsOld;shadowsOld=null;}
       POW.night=false;applyNight();toastSafe("Local mod settings reset");return;
     }
     if(n==="Lag Simulation (Local)"){active[n]=!active[n];toastSafe(active[n]?"Local lag simulation enabled (visual test only)":"Local lag simulation stopped");return;}
@@ -168,6 +174,9 @@
   const _qMenu=new T.Quaternion();
   function tick(){
     if(!menuGroup)return;
+    const now=performance.now();fpsFrames++;
+    if(!fpsStamp)fpsStamp=now;
+    if(now-fpsStamp>=500){fpsValue=Math.round(fpsFrames*1000/(now-fpsStamp));fpsFrames=0;fpsStamp=now;if(active["FPS Counter"]&&visible)draw();}
     cooldown=Math.max(0,cooldown-.016);
     let yPressed=keyYDown;
     const session=renderer.xr.getSession&&renderer.xr.getSession();
