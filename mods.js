@@ -39,7 +39,9 @@
   const raycaster = new T.Raycaster();
   const origin = new T.Vector3(), direction = new T.Vector3(0,0,-1);
   const baseFov = camera.fov;
-  let fullbrightOld = null;\n  let shadowsOld = null;\n  let fpsFrames = 0, fpsValue = 0, fpsStamp = 0;
+  let fullbrightOld = null;
+  let shadowsOld = null;
+  let fpsFrames = 0, fpsValue = 0, fpsStamp = 0;
 
   function toastSafe(msg){ if(typeof toast==="function") toast(msg); }
   function entryState(e){
@@ -103,7 +105,8 @@
     ctx.textAlign="center";ctx.textBaseline="middle";
     ctx.fillStyle="#ffe08a";ctx.font="bold 40px system-ui";ctx.fillText("TREETOP TROOP",w/2,48);
     ctx.fillStyle="#bce8c7";ctx.font="bold 28px system-ui";ctx.fillText(group,w/2,94);
-    ctx.fillStyle="#a9bac5";ctx.font="22px system-ui";ctx.fillText("Y: close  •  Right trigger: select",w/2,130);\n    if(active["FPS Counter"]){ctx.fillStyle="#72ff9f";ctx.font="bold 22px system-ui";ctx.fillText("FPS: "+fpsValue,w-88,24);}
+    ctx.fillStyle="#a9bac5";ctx.font="22px system-ui";ctx.fillText("Y: close  •  Right trigger: select",w/2,130);
+    if(active["FPS Counter"]){ctx.fillStyle="#72ff9f";ctx.font="bold 22px system-ui";ctx.fillText("FPS: "+fpsValue,w-88,24);}
     shown.forEach((e,i)=>{
       const y=170+i*91, state=entryState(e), isOn=state==="ON";
       ctx.fillStyle=isOn?"#155d37":state==="DISABLED"?"#482b31":state==="HOOK"?"#303b46":"#26313b";
