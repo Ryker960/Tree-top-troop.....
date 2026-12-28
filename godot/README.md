@@ -1,28 +1,22 @@
-# Tree-top Troop — Godot map conversion
+# Tree-top Troop — Godot conversion
 
-This folder contains a Godot 4 project that reconstructs the original Tree-top Troop map from the geometry in the original Three.js game.
+This folder contains the Godot 4 map conversion and an initial port of the original arm-push locomotion from the Three.js game.
 
-## Included map areas
-- 170 × 170 ground
-- Pond and stepping stones
-- Great Tree trunk, crown, spiral branches
-- Eight canopy trees and connecting bridges
-- Outer tree ring
-- East rock stair climb
-- South cliff ledges
-- West cave
-- Northern floating parkour
-- Scattered boulders
-- Arena boundary
-- Hidden secret room, pedestal, glow markers, and light
+## Included
+- Procedural conversion of the original map layout and its solid map collisions.
+- Player controller using the original hand-push approach: tracked left/right controller positions, push opposite the hand's motion while the hand sphere overlaps solid map geometry, and gravity/inertia when hands are not touching.
+- A small head collision sphere; no visible body capsule is used.
+- Green hand markers and a desktop keyboard/mouse preview fallback.
 
-Solid map pieces receive StaticBody3D collision shapes. Decorative pieces remain visual-only, as in the source map where applicable.
+## OpenXR / Quest setup
+1. Open this godot folder as a Godot 4 project.
+2. Use a Godot build with OpenXR support and configure the Android export for your Quest target.
+3. Enable and configure the OpenXR runtime/action map for left and right controller tracking. The controller tracker names expected by this project are left_hand and right_hand.
+4. Run on a compatible OpenXR headset. The desktop fallback is for preview only.
 
-## Open on Android / Quest workflow
-1. Open the repository in GitHub.
-2. Open the `godot` folder and use **Add file → Create new file** only if you want to edit files manually; these files are already committed here.
-3. Download the repository's `godot` folder using GitHub's file interface or download the repository ZIP.
-4. Open the folder in Godot 4 on a supported computer/editor. The original map script is procedural and builds the scene at runtime.
+The project uses Godot's Mobile renderer for standalone headset compatibility. OpenXR initialization and controller tracking still need to be checked on the actual headset/runtime.
 
-## Important
-This is a map conversion, not yet the complete game port. It does not include the original multiplayer, avatar/cosmetic binary assets, shop UI, roles, or the original hand-push movement controller. Those need separate Godot conversions. The original Three.js game remains unchanged.
+## Important status
+This is an initial GDScript port of the original movement algorithm, not a byte-for-byte copy of the Three.js implementation. The original source uses a custom collision resolver; this port uses Godot physics shape overlap queries and CharacterBody3D movement. It has not yet been compiled or tested in Godot or on Quest 3S, so expect possible tuning/fixes after the first import.
+
+The original Three.js game files remain unchanged. Multiplayer, the original skinned gorilla avatar, cosmetics, shop UI, roles, and other game systems are not yet fully ported.
