@@ -34,21 +34,9 @@
   const implemented = new Set(["Fly","Speed Boost","Moon Jump","0.5x Gravity","0.25x Gravity","0.1x Gravity","2x Gravity","5x Gravity","Day","Night","Fullbright","Teleport to Spawn","Teleport to Top of Stump","Teleport to Secret Tunnel","Teleport to Cosmetic Room","Teleport to Treehouse","Teleport to Forest","FOV Changer","Zoom In","Zoom Out","Reset Cam","Disable Shadows","FPS Counter","Panic Button","Lag Simulation (Local)","Crash Recovery Test (Local)"]);
   const safeLocal = new Set([
     "Sunset","Sunrise","Rain","Snow","Clear Weather","Fog","No Fog","Disco Sky","Galaxy Sky","Void Sky",
-    "First Person Camera","Third Person Camera","Orbit Cam","Front Cam","Back Cam","Top Cam","Shoulder Cam","Smooth Cam",
-    "Low Graphics","Disable Particles","Ping Counter","Dark Theme","Light Theme","RGB Theme","Transparent Theme",
+    "Low Graphics","Disable Particles","Dark Theme","Light Theme","RGB Theme","Transparent Theme",
     "Vaporwave Theme","Gold Theme","Ocean Theme","Matrix Theme","Galaxy Theme","Neon Theme","Custom RGB",
-    "Straight Pointer","Curved Pointer","Rainbow Pointer","Hidden Pointer","Thick Pointer","Thin Pointer",
-    "Wrist Menu","Hand Menu","Drop-Down Menu","Desktop GUI","Search Bar","Favorites","Open Menu","Close Menu","Toggle Menu",
-    "Lock Menu","Unlock Menu","Pin Menu","Unpin Menu","Resize Menu","Scale Up Menu","Scale Down Menu","Move Menu",
-    "Reset Menu Position","Left Hand","Right Hand","Wrist Mode","Palm Mode","Floating Mode","HUD Mode",
-    "Notifications On","Notifications Off","Tooltips On","Tooltips Off","RGB Border","RGB Text","RGB Buttons",
-    "Outline Text","Bold Text","Page Next","Page Back","Home Page","Save Profile 1","Save Profile 2","Save Profile 3",
-    "Load Profile 1","Load Profile 2","Load Profile 3","Ping Counter","No Fog","Clear Weather","Smooth Cam",
-    "Teleport to Stump","Teleport to City","Teleport to Canyons","Teleport to Caves","Teleport to Mountains",
-    "Teleport to Beach","Teleport to Clouds","Teleport to Basement","Teleport to Attic","Teleport to Bayou",
-    "Teleport to Metropolis","Teleport to Arcade","Teleport to Rotating Map","Teleport to Tutorial","Teleport to Mirror",
-    "Teleport to Computer","Disable Wind Barriers","Disable Slippery Walls","Disable Water","Reverse Gravity",
-    "Bouncy Monke","Heavy Monke","Feather Monke"
+    "Page Next","Page Back","Home Page","Scale Up Menu","Scale Down Menu","Reset Menu Position"
   ]);
   const themes = {
     "Dark Theme":["#081018","#65d98b"],"Light Theme":["#eaf2f7","#246b49"],
