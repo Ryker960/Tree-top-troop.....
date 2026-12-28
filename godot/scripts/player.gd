@@ -126,7 +126,7 @@ func _step_original_arm_push(delta: float) -> void:
 	for hand_data in controllers:
 		var controller := hand_data["node"] as XRController3D
 		var key: String = hand_data["key"]
-		var tracking := controller.get_is_active()
+		var tracking := controller.get_is_active() and controller.get_has_tracking_data()
 		if not tracking:
 			hand_was_touching[key] = false
 			hand_was_tracking[key] = false
