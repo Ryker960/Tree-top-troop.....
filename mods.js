@@ -42,7 +42,7 @@
     "Straight Pointer","Curved Pointer","Rainbow Pointer","Hidden Pointer","Thick Pointer","Thin Pointer",
     "RGB Border","RGB Text","RGB Buttons","Outline Text","Bold Text",
     "Notifications On","Notifications Off","Sound Effects On","Sound Effects Off",
-    "Disable All Mods","Random Color","Custom Color","RGB Monke","Rainbow Fur","Golden Monke","Ghost Monke","Wireframe Monke","Big Monke","Small Monke","Normal Size","Restore Fur Color","Platforms","Invis Platforms","Ghost Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms","Teleport Gun","Mosa Speed","Comp Speed","Mega Speed","Slow Motion","Wrist Menu","Hand Menu","Search Bar","Move Menu","Resize Menu","Lock Menu","Unlock Menu","Pin Menu","Unpin Menu","Custom Font","Minecraft Click","Mechanical Click","Bubble Click","Silent Click","Reverse Gravity","Heavy Monke","Feather Monke","Wireframe World","Night Vision","Thermal Vision","TTS","Blood Theme","HUD Mode","Desktop GUI","Map","Day Lobby","Night Lobby","Disco Lobby","FPS Boost","Ghost Shader","Invis Monke","Semi-Invis","Giant Monke","Micro Monke"
+    "Disable All Mods","Random Color","Custom Color","RGB Monke","Rainbow Fur","Golden Monke","Ghost Monke","Wireframe Monke","Big Monke","Small Monke","Normal Size","Restore Fur Color","Platforms","Invis Platforms","Ghost Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms","Teleport Gun","Mosa Speed","Comp Speed","Mega Speed","Slow Motion","Wrist Menu","Hand Menu","Search Bar","Move Menu","Resize Menu","Lock Menu","Unlock Menu","Pin Menu","Unpin Menu","Favorites","Custom Font","Minecraft Click","Mechanical Click","Bubble Click","Silent Click","Reverse Gravity","Heavy Monke","Feather Monke","Wireframe World","Night Vision","Thermal Vision","TTS","Blood Theme","HUD Mode","Desktop GUI","Map","Day Lobby","Night Lobby","Disco Lobby","FPS Boost","Ghost Shader","Invis Monke","Semi-Invis","Giant Monke","Micro Monke"
   ]);
   const themes = {
     "Dark Theme":["#081018","#65d98b"],"Light Theme":["#eaf2f7","#246b49"],
@@ -108,8 +108,9 @@
   function loadProfile(n){const p=profileStore[n];if(!p){toastSafe("No saved profile in this session");return;}Object.keys(active).forEach(k=>delete active[k]);Object.assign(active,p.active);menuTheme=[...p.theme];menuScale=p.scale;draw();toastSafe(n+" loaded");}
 
   const active = Object.create(null);
-  let searchQuery="";
-  const filteredEntries=()=>searchQuery?entries.filter(e=>(e.name+" "+e.group).toLowerCase().includes(searchQuery.toLowerCase())):entries;
+  let searchQuery="", favoritesOnly=false;
+  const favoriteNames=new Set();
+  const filteredEntries=()=>entries.filter(e=>(!searchQuery||(e.name+" "+e.group).toLowerCase().includes(searchQuery.toLowerCase()))&&(!favoritesOnly||favoriteNames.has(e.name)));
   const pageSize = 8;
   let page = 0, visible = false, lastToggle = false, lastTrigger = false, keyYDown = false, cooldown = 0;
   let panel, texture, canvas, ctx, leftController, rightController;
@@ -176,6 +177,7 @@
       if(n==="Clear Weather"){makeWeather("clear");}
       if(n==="Low Graphics"||n==="FPS Boost"){active[n]=!active[n];const enabled=active[n];renderer.setPixelRatio(enabled?(n==="FPS Boost"?.75:Math.min(devicePixelRatio,1)):originalPixelRatio);return;}
       if(n==="Disable Particles"){active[n]=!active[n];scene.traverse(o=>{if(o.isPoints)o.visible=!active[n];});return;}
+      if(n==="Favorites"){favoritesOnly=!favoritesOnly;page=0;draw();toastSafe(favoritesOnly?"Showing favorite mods":"Showing all mods");return;}
       if(n==="Search Bar"){const q=window.prompt("Search mod names or categories:",searchQuery);if(q===null)return;searchQuery=q.trim();page=0;draw();toastSafe(searchQuery?"Showing matches for: "+searchQuery:"Search cleared");return;}
       if(n==="Custom Font"){menuFont=menuFont==="system-ui"?"monospace":"system-ui";active[n]=menuFont==="monospace";draw();return;}
       if(n==="Wireframe World"){worldWireframe=!worldWireframe;setWorldWireframe(worldWireframe);active[n]=worldWireframe;return;}
@@ -298,12 +300,13 @@
     ctx.fillStyle="#bce8c7";ctx.font="bold 28px "+menuFont;ctx.fillText(group,w/2,94);
     ctx.fillStyle="#a9bac5";ctx.font="22px "+menuFont;ctx.fillText("Y: close  •  Right trigger: select",w/2,130);
     if(active["FPS Counter"]){ctx.fillStyle="#72ff9f";ctx.font="bold 22px "+menuFont;ctx.fillText("FPS: "+fpsValue,w-88,24);}
+    if(!shown.length){ctx.fillStyle="#c2cbd2";ctx.font="24px "+menuFont;ctx.textAlign="center";ctx.fillText(favoritesOnly?"No favorites yet. Hold right grip + trigger on a mod.":"No matching mods.",w/2,500);}
     shown.forEach((e,i)=>{
       const y=170+i*91, state=entryState(e), isOn=state==="ON";
       ctx.fillStyle=active["RGB Buttons"]?"hsl("+(performance.now()/18+i*22%360)+",65%,28%)":(isOn?"#155d37":state==="DISABLED"?"#482b31":state==="HOOK"?"#303b46":"#26313b");
       ctx.fillRect(28,y,w-56,76);
       ctx.strokeStyle=isOn?"#4be28b":"#566675";ctx.lineWidth=2;ctx.strokeRect(28,y,w-56,76);
-      ctx.textAlign="left";ctx.fillStyle="#f3fff5";ctx.font=(active["Bold Text"]?"bold ":"")+"25px system-ui";let label=e.name;if(label.length>34)label=label.slice(0,32)+"…";
+      ctx.textAlign="left";ctx.fillStyle="#f3fff5";ctx.font=(active["Bold Text"]?"bold ":"")+"25px system-ui";let label=(favoriteNames.has(e.name)?"★ ":"")+e.name;if(label.length>34)label=label.slice(0,32)+"…";
       if(active["Outline Text"]){ctx.strokeStyle="#000000";ctx.lineWidth=4;ctx.strokeText(label,48,y+28);}
       ctx.fillText(label,48,y+28);
       ctx.textAlign="right";ctx.font="bold 22px system-ui";
@@ -338,7 +341,7 @@
   }
   let menuGroup=null;
   function toggleMenu(){visible=!visible;if(menuGroup)menuGroup.visible=visible;toastSafe(visible?"Mod menu opened":"Mod menu closed");}
-  function selectAtRay(){
+  function selectAtRay(markFavorite=false){
     if(!visible||!panel||!rightController)return;
     rightController.updateMatrixWorld(true);
     rightController.getWorldPosition(origin);
@@ -358,6 +361,7 @@
     const row=Math.floor((y-170)/91);
     if(row<0||row>=pageSize)return;
     const filtered=filteredEntries();const e=filtered[page*pageSize+row];if(!e)return;
+    if(markFavorite){if(favoriteNames.has(e.name)){favoriteNames.delete(e.name);toastSafe("Removed "+e.name+" from favorites");}else{favoriteNames.add(e.name);toastSafe("Added "+e.name+" to favorites");}draw();return;}
     applyLocal(e);if(menuClickStyle)playSafeTone(menuClickStyle);draw();
   }
   const _qMenu=new T.Quaternion();
@@ -382,13 +386,13 @@
     }
     if(yPressed&&!lastToggle&&cooldown<=0){toggleMenu();if(pointerLine)pointerLine.visible=visible&&pointerMode!=="hidden";cooldown=.22;}
     lastToggle=yPressed;
-    let trigger=false;
+    let trigger=false,grip=false;
     if(session){
       for(const src of session.inputSources){
-        if(src.handedness==="right"&&src.gamepad){const b=src.gamepad.buttons||[];trigger=!!(b[0]&&b[0].pressed);}
+        if(src.handedness==="right"&&src.gamepad){const b=src.gamepad.buttons||[];trigger=!!(b[0]&&b[0].pressed);grip=!!(b[1]&&b[1].pressed);}
       }
     }
-    if(trigger&&!lastTrigger&&cooldown<=0){if(visible)selectAtRay();else if(active["Teleport Gun"]&&rightController){rightController.updateMatrixWorld(true);rightController.getWorldPosition(origin);rightController.getWorldQuaternion(_qMenu);direction.set(0,0,-1).applyQuaternion(_qMenu).normalize();raycaster.set(origin,direction);raycaster.far=80;const targets=scene.children.filter(o=>o!==rig&&o!==weatherGroup);const hits=raycaster.intersectObjects(targets,true);if(hits.length){const p=hits[0].point;teleport(p.x,Math.max(.1,p.y+.15),p.z);toastSafe("Teleported to target");}else toastSafe("No surface in range");raycaster.far=Infinity;}cooldown=.18;}
+    if(trigger&&!lastTrigger&&cooldown<=0){if(visible)selectAtRay(grip);else if(active["Teleport Gun"]&&rightController){rightController.updateMatrixWorld(true);rightController.getWorldPosition(origin);rightController.getWorldQuaternion(_qMenu);direction.set(0,0,-1).applyQuaternion(_qMenu).normalize();raycaster.set(origin,direction);raycaster.far=80;const targets=scene.children.filter(o=>o!==rig&&o!==weatherGroup);const hits=raycaster.intersectObjects(targets,true);if(hits.length){const p=hits[0].point;teleport(p.x,Math.max(.1,p.y+.15),p.z);toastSafe("Teleported to target");}else toastSafe("No surface in range");raycaster.far=Infinity;}cooldown=.18;}
     lastTrigger=trigger;
   }
   // Controller side labels can arrive after the page loads, so setup is retried briefly.
