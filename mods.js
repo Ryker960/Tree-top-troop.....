@@ -30,7 +30,7 @@
   const implemented = new Set(["Fly","Speed Boost","Super Speed","Moon Jump","0.5x Gravity","0.25x Gravity","0.1x Gravity","2x Gravity","5x Gravity","Day","Night","Fullbright","Teleport to Spawn","Teleport to Top of Stump","Teleport to Secret Tunnel","Teleport to Cosmetic Room","Teleport to Treehouse","Teleport to Forest","Teleport to Top of Stump","FOV Changer","Reset Cam","Sound Effects On","Sound Effects Off","Panic Button","Lag Simulation (Local)","Crash Recovery Test (Local)"]);
   const active = Object.create(null);
   const pageSize = 8;
-  let page = 0, visible = false, lastToggle = false, lastTrigger = false, cooldown = 0;
+  let page = 0, visible = false, lastToggle = false, lastTrigger = false, keyYDown = false, cooldown = 0;
   let panel, texture, canvas, ctx, leftController, rightController;
   const raycaster = new T.Raycaster();
   const origin = new T.Vector3(), direction = new T.Vector3(0,0,-1);
@@ -154,7 +154,7 @@
   function tick(){
     if(!menuGroup)return;
     cooldown=Math.max(0,cooldown-.016);
-    let yPressed=!!keys?.KeyY;
+    let yPressed=keyYDown;
     const session=renderer.xr.getSession&&renderer.xr.getSession();
     if(session){
       for(const src of session.inputSources){
@@ -178,6 +178,6 @@
   let ready=false;
   function ensureSetup(){if(ready)return; if(hands.some(h=>h.side==="left")&&hands.some(h=>h.side==="right")){setup();ready=!!menuGroup;}}
   scene.onBeforeRender=function(){if(!ready)ensureSetup();if(ready)tick();};
-  addEventListener("keydown",e=>{if(e.code==="KeyY"&&!e.repeat){if(!ready)ensureSetup();if(ready)toggleMenu();}});
-  addEventListener("keyup",e=>{if(e.code==="KeyY")lastToggle=false;});
+  addEventListener("keydown",e=>{if(e.code==="KeyY"&&!e.repeat){keyYDown=true;if(!ready)ensureSetup();}});
+  addEventListener("keyup",e=>{if(e.code==="KeyY"){keyYDown=false;lastToggle=false;}});
 })();
