@@ -9,7 +9,7 @@
 
   const API = window.TTGame;
   if (!API) { console.error('Treetop mod menu: game bridge is missing.'); return; }
-  const {T,renderer,scene,camera,rig,hands,handMat,avatar,POW,hemi,sun,applyPhysics,applyNight,teleport,toast,setGravity,setSpeed} = API;
+  const {T,renderer,scene,camera,rig,hands,handMat,avatar,POW,hemi,sun,applyPhysics,applyNight,teleport,setLocalModPlatform,toast,setGravity,setSpeed} = API;
 
   const groups = [
     ["Gun & Target Variants", `Tag Gun|Untag Gun|Freeze Gun|Unfreeze Gun|Fling Gun|Launch Gun|Slow Gun|Vibrate Gun|Kick Gun|Lag Gun|Crash Gun|Blind Gun|Size Gun|Giant Gun|Tiny Gun|Orbit Gun|Follow Gun|Teleport Gun|Rig Gun|Grab Gun|Explode Gun|Firework Gun|Snowball Gun|Balloon Gun|Rock Gun|Confetti Gun|Lightning Gun|Black Hole Gun|Gravity Gun|Portal Gun|Copy ID Gun|Info Gun|Steal Color Gun|Cosmetic Gun|Mute Gun|Kick All Gun`],
@@ -42,7 +42,7 @@
     "Straight Pointer","Curved Pointer","Rainbow Pointer","Hidden Pointer","Thick Pointer","Thin Pointer",
     "RGB Border","RGB Text","RGB Buttons","Outline Text","Bold Text",
     "Notifications On","Notifications Off","Sound Effects On","Sound Effects Off",
-    "Disable All Mods","Random Color","Custom Color","RGB Monke","Rainbow Fur","Golden Monke","Ghost Monke","Wireframe Monke","Big Monke","Small Monke","Normal Size","Restore Fur Color"
+    "Disable All Mods","Random Color","Custom Color","RGB Monke","Rainbow Fur","Golden Monke","Ghost Monke","Wireframe Monke","Big Monke","Small Monke","Normal Size","Restore Fur Color","Platforms","Invis Platforms","Giant Platforms","Small Platforms","RGB Platforms"
   ]);
   const themes = {
     "Dark Theme":["#081018","#65d98b"],"Light Theme":["#eaf2f7","#246b49"],
@@ -133,6 +133,9 @@
     if(blocked.test(n)){toastSafe(n+" is disabled for shared-room safety.");return;}
     if(!implemented.has(n)&&!safeLocal.has(n)){toastSafe(n+" still needs a game-specific hook.");return;}
     if(safeLocal.has(n)){
+      if(["Platforms","Invis Platforms","Giant Platforms","Small Platforms","RGB Platforms"].includes(n)){
+        active[n]=!active[n];setLocalModPlatform(n,active[n]);return;
+      }
       if(n==="Random Color"||n==="Custom Color"){setAvatarColor(new T.Color(Math.random(),Math.random(),Math.random()));avatarColorMode="custom";active[n]=true;active["RGB Monke"]=false;active["Rainbow Fur"]=false;return;}
       if(n==="RGB Monke"||n==="Rainbow Fur"){avatarColorMode="rainbow";active[n]=!active[n];active[n==="RGB Monke"?"Rainbow Fur":"RGB Monke"]=false;return;}
       if(n==="Golden Monke"){setAvatarColor(new T.Color(0xffc928));avatarColorMode="gold";active[n]=true;return;}
