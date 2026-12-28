@@ -9,7 +9,7 @@
 
   const API = window.TTGame;
   if (!API) { console.error('Treetop mod menu: game bridge is missing.'); return; }
-  const {T,renderer,scene,camera,rig,hands,POW,hemi,sun,applyPhysics,applyNight,teleport,toast} = API;
+  const {T,renderer,scene,camera,rig,hands,POW,hemi,sun,applyPhysics,applyNight,teleport,toast,setGravity,setSpeed} = API;
 
   const groups = [
     ["Gun & Target Variants", `Tag Gun|Untag Gun|Freeze Gun|Unfreeze Gun|Fling Gun|Launch Gun|Slow Gun|Vibrate Gun|Kick Gun|Lag Gun|Crash Gun|Blind Gun|Size Gun|Giant Gun|Tiny Gun|Orbit Gun|Follow Gun|Teleport Gun|Rig Gun|Grab Gun|Explode Gun|Firework Gun|Snowball Gun|Balloon Gun|Rock Gun|Confetti Gun|Lightning Gun|Black Hole Gun|Gravity Gun|Portal Gun|Copy ID Gun|Info Gun|Steal Color Gun|Cosmetic Gun|Mute Gun|Kick All Gun`],
@@ -58,6 +58,13 @@
     if(n==="Teleport to Treehouse"||n==="Teleport to Forest"){teleport(0,0,0);toastSafe("Teleported to the forest spawn");return;}
     if(n==="Reset Cam"){camera.fov=baseFov;camera.updateProjectionMatrix();active[n]=false;return;}
     if(n==="FOV Changer"){camera.fov=105;camera.updateProjectionMatrix();active[n]=!active[n];return;}
+    if(n==="Zoom In"){camera.fov=Math.max(35,camera.fov-8);camera.updateProjectionMatrix();active[n]=true;return;}
+    if(n==="Zoom Out"){camera.fov=Math.min(110,camera.fov+8);camera.updateProjectionMatrix();active[n]=true;return;}
+    if(n==="First Person Camera"){camera.position.set(0,1.6,0);active[n]=true;active["Third Person Camera"]=false;return;}
+    if(n==="Third Person Camera"){camera.position.set(0,2.3,3.5);active[n]=true;active["First Person Camera"]=false;return;}
+    if(n==="Disable Shadows"){renderer.shadowMap.enabled=false;active[n]=!active[n];if(active[n])renderer.shadowMap.enabled=false;else renderer.shadowMap.enabled=true;return;}
+    if(n==="FPS Counter"){active[n]=!active[n];toastSafe("FPS counter "+(active[n]?"enabled":"disabled"));return;}
+    if(n==="Reset Settings"){Object.keys(active).forEach(k=>active[k]=false);POW.fly=POW.speed=POW.moon=false;setGravity(9.8);camera.position.set(0,1.6,0);camera.fov=baseFov;camera.updateProjectionMatrix();applyPhysics();applyNight();return;}
     if(n==="Fullbright"){
       active[n]=!active[n];
       if(active[n]){fullbrightOld={h:hemi.intensity,s:sun.intensity};hemi.intensity=1.8;sun.intensity=1.4;}
@@ -67,10 +74,10 @@
     if(n==="Day"){POW.night=false;active[n]=true;active.Night=false;applyNight();return;}
     if(n==="Night"){POW.night=!POW.night;active[n]=POW.night;active.Day=!POW.night;applyNight();return;}
     if(n==="Fly"){POW.fly=!POW.fly;active[n]=POW.fly;applyPhysics();return;}
-    if(n==="Speed Boost"||n==="Super Speed"){POW.speed=!POW.speed;active[n]=POW.speed;applyPhysics();return;}
-    if(n==="Moon Jump"||/^([0-9.]+)x Gravity$/.test(n)){
-      POW.moon=!POW.moon;active[n]=POW.moon;applyPhysics();return;
-    }
+    if(n==="Speed Boost"||n==="Super Speed"){POW.speed=!POW.speed;active[n]=POW.speed;active[n==="Speed Boost"?"Super Speed":"Speed Boost"]=false;applyPhysics();return;}
+    if(n==="Moon Jump"){POW.moon=!POW.moon;active[n]=POW.moon;applyPhysics();return;}
+    const gravityMatch=n.match(/^([0-9.]+)x Gravity$/);
+    if(gravityMatch){const value=Number(gravityMatch[1]);setGravity(9.8*value);active[n]=true;["0.5x Gravity","0.25x Gravity","0.1x Gravity","2x Gravity","5x Gravity"].filter(x=>x!==n).forEach(x=>active[x]=false);return;}
     if(n==="Sound Effects On"){active[n]=true;active["Sound Effects Off"]=false;return;}
     if(n==="Sound Effects Off"){active[n]=true;active["Sound Effects On"]=false;return;}
     if(n==="Panic Button"){
@@ -181,7 +188,7 @@
   }
   // Controller side labels can arrive after the page loads, so setup is retried briefly.
   let ready=false;
-  function ensureSetup(){if(ready)return; if(hands.some(h=>h.side==="left")&&hands.some(h=>h.side==="right")){setup();ready=!!menuGroup;}}
+  function ensureSetup(){if(ready)return; if(hands.length>=2 && hands[0] && hands[1]){setup();ready=!!menuGroup;}}
   window.TTModMenuTick=function(){if(!ready)ensureSetup();if(ready)tick();};
   addEventListener("keydown",e=>{if(e.code==="KeyY"&&!e.repeat){keyYDown=true;if(!ready)ensureSetup();}});
   addEventListener("keyup",e=>{if(e.code==="KeyY"){keyYDown=false;lastToggle=false;}});
