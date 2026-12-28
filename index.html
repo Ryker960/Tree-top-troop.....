@@ -1461,6 +1461,6 @@ renderer.setAnimationLoop(()=>{
   if(window.TTModMenuTick) window.TTModMenuTick();
 });
 // Public bridge for the separate mod-menu script; existing locomotion stays in this file.
-window.TTGame={T,renderer,scene,camera,rig,hands,POW,hemi,sun,applyPhysics,applyNight,teleport,toast,NET,MOD};
+window.TTGame={T,renderer,scene,camera,rig,hands,POW,hemi,sun,applyPhysics,applyNight,teleport,toast,setGravity:(value)=>{GRAV=value;FLY=POW.fly;},setSpeed:(value)=>{SPEEDMUL=value;},NET,MOD};
 </script><script src="mods.js"></script>
 </body></html>
