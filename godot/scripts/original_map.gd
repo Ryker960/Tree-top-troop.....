@@ -149,9 +149,10 @@ func _build_original_map() -> void:
 		var angle := i * TAU / 48.0
 		var px := cos(angle) * 78.0
 		var pz := sin(angle) * 78.0
-		_box(px, 10.0, pz, 10.3, 22.0, 0.8, 0x2c6b34, -angle, false)
+		_box(px, 10.0, pz, 10.3, 22.0, 0.8, 0x2c6b34, angle + PI * 0.5, false)
 
 	_build_secret_room()
+	_build_shop_and_atm()
 
 func _build_secret_room() -> void:
 	const ROCK := 0x6f6a60
@@ -187,3 +188,54 @@ func _sphere(x: float, y: float, z: float, radius: float, color: int) -> void:
 	visual.material_override = _material(color)
 	visual.position = Vector3(x, y, z)
 	add_child(visual)
+
+func _build_shop_and_atm() -> void:
+	# Original west-cave cosmetics display positions. The original wearable meshes
+	# are embedded as custom Three.js binary geometry, so these are their display stands.
+	var slots: Array[Vector2] = [
+		Vector2(-43.4, -14), Vector2(-43.4, -16), Vector2(-43.4, -18),
+		Vector2(-43.4, -20), Vector2(-43.4, -22), Vector2(-41, -13.4),
+		Vector2(-38.5, -13.4), Vector2(-36, -13.4), Vector2(-41, -22.6),
+		Vector2(-38.5, -22.6), Vector2(-36, -22.6)
+	]
+	for i in range(slots.size()):
+		var p := slots[i]
+		_cylinder(p.x, p.y, 0.5, 0, 1, 0x7b7b86)
+		var stand_label := Label3D.new()
+		stand_label.text = "COSMETIC %02d" % (i + 1)
+		stand_label.font_size = 24
+		stand_label.pixel_size = 0.003
+		stand_label.position = Vector3(p.x, 2.2, p.y)
+		stand_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		add_child(stand_label)
+	var shop_sign := Label3D.new()
+	shop_sign.text = "COSMETICS"
+	shop_sign.font_size = 64
+	shop_sign.modulate = Color(1.0, 0.82, 0.35)
+	shop_sign.position = Vector3(-44.45, 3.4, -18)
+	shop_sign.rotation.y = PI * 0.5
+	add_child(shop_sign)
+	var shop_light := OmniLight3D.new()
+	shop_light.light_color = Color(1.0, 0.91, 0.69)
+	shop_light.light_energy = 1.3
+	shop_light.omni_range = 14
+	shop_light.position = Vector3(-40, 3.4, -18)
+	add_child(shop_light)
+
+	# Original Rocks ATM kiosk at the west-cave entrance.
+	_box(-32.5, 1.1, -12.6, 0.8, 2.2, 0.8, 0x3a3f4d)
+	var atm_screen := Label3D.new()
+	atm_screen.text = "ROCKS ATM\\nBALANCE"
+	atm_screen.font_size = 32
+	atm_screen.modulate = Color(1.0, 0.83, 0.35)
+	atm_screen.position = Vector3(-32.08, 1.75, -12.6)
+	atm_screen.rotation.y = PI * 0.5
+	add_child(atm_screen)
+	var atm_button := Label3D.new()
+	atm_button.text = "BUY ROCKS"
+	atm_button.font_size = 26
+	atm_button.modulate = Color(1.0, 0.95, 0.85)
+	atm_button.position = Vector3(-32.08, 1.2, -12.6)
+	atm_button.rotation.y = PI * 0.5
+	add_child(atm_button)
+
