@@ -42,7 +42,7 @@
     "Straight Pointer","Curved Pointer","Rainbow Pointer","Hidden Pointer","Thick Pointer","Thin Pointer",
     "RGB Border","RGB Text","RGB Buttons","Outline Text","Bold Text",
     "Notifications On","Notifications Off","Sound Effects On","Sound Effects Off",
-    "Disable All Mods","Random Color","Custom Color","RGB Monke","Rainbow Fur","Golden Monke","Ghost Monke","Wireframe Monke","Big Monke","Small Monke","Normal Size","Restore Fur Color","Platforms","Invis Platforms","Ghost Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms","Teleport Gun","Mosa Speed","Comp Speed","Mega Speed","Slow Motion","Wrist Menu","Hand Menu","Search Bar","Move Menu","Resize Menu","Lock Menu","Unlock Menu","Pin Menu","Unpin Menu"
+    "Disable All Mods","Random Color","Custom Color","RGB Monke","Rainbow Fur","Golden Monke","Ghost Monke","Wireframe Monke","Big Monke","Small Monke","Normal Size","Restore Fur Color","Platforms","Invis Platforms","Ghost Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms","Teleport Gun","Mosa Speed","Comp Speed","Mega Speed","Slow Motion","Wrist Menu","Hand Menu","Search Bar","Move Menu","Resize Menu","Lock Menu","Unlock Menu","Pin Menu","Unpin Menu","Custom Font","Minecraft Click","Mechanical Click","Bubble Click","Silent Click"
   ]);
   const themes = {
     "Dark Theme":["#081018","#65d98b"],"Light Theme":["#eaf2f7","#246b49"],
@@ -87,13 +87,13 @@
         "Minecraft Hurt":[260,190],"Roblox Oof":[330,220],"Boing":[330,660],"Cartoon Slip":[600,300],
         "Bonk":[220,180],"Applause":[720,800],"Cricket Chirp":[2600,2400],"Sad Trombone":[392,330],
         "Mario Jump":[520,780],"Sonic Ring":[1040,1560],"Dial-Up Internet":[500,700],
-        "Samsung Notification":[880,1040],"Discord Ping":[740,990],"Discord Join":[660,880],"Discord Leave":[880,440]
+        "Samsung Notification":[880,1040],"Discord Ping":[740,990],"Discord Join":[660,880],"Discord Leave":[880,440],"Minecraft Click":[740,520],"Mechanical Click":[180,120],"Bubble Click":[520,880]
       };
       const f=presets[name]||[660,880],now=uiAudio.currentTime;
       f.forEach((hz,i)=>{const o=uiAudio.createOscillator(),g=uiAudio.createGain();o.type="sine";o.frequency.setValueAtTime(hz,now+i*.12);g.gain.setValueAtTime(.0001,now+i*.12);g.gain.exponentialRampToValueAtTime(.045,now+i*.12+.015);g.gain.exponentialRampToValueAtTime(.0001,now+i*.12+.11);o.connect(g);g.connect(uiAudio.destination);o.start(now+i*.12);o.stop(now+i*.12+.13);});
     }catch(e){toastSafe("Audio is unavailable in this browser.");}
   }
-  function setTheme(n){if(themes[n])menuTheme=themes[n];else if(n==="Custom RGB")menuTheme=["#081018","#"+Math.floor(Math.random()*0xffffff).toString(16).padStart(6,"0")];draw();}
+  function setTheme(n){if(themes[n])menuTheme=themes[n];else if(n==="Custom RGB"){const value=window.prompt("Enter a menu accent hex color:","#65d98b");if(!value)return;if(!/^#?[0-9a-fA-F]{6}$/.test(value)){toastSafe("Use a six-digit hex color.");return;}menuTheme=["#081018",value.startsWith("#")?value:"#"+value];}draw();}
   function setAvatarColor(color){avatarMaterials.forEach(m=>{if(m.color)m.color.copy(color);});}
   function applyAvatarMaterialFlags(){avatarMaterials.forEach(m=>{m.wireframe=avatarWireframe;m.transparent=avatarGhost||avatarOriginals.find(x=>x.m===m)?.transparent;m.opacity=avatarGhost?.38:(avatarOriginals.find(x=>x.m===m)?.opacity??1);m.depthWrite=avatarGhost?false:(avatarOriginals.find(x=>x.m===m)?.depthWrite??true);m.needsUpdate=true;});}
   function restoreAvatarAppearance(){avatarOriginals.forEach(x=>{if(x.color&&x.m.color)x.m.color.copy(x.color);x.m.transparent=x.transparent;x.m.opacity=x.opacity;x.m.wireframe=x.wireframe;x.m.depthWrite=x.depthWrite;x.m.needsUpdate=true;});avatarWireframe=false;avatarGhost=false;avatarColorMode="original";avatarScale=1;if(avatar)avatar.scale.setScalar(.13);}
@@ -115,7 +115,7 @@
   let shadowsOld = null;
   let fpsFrames = 0, fpsValue = 0, fpsStamp = 0;
 
-  let notificationsEnabled=true, soundEffectsEnabled=true;
+  let notificationsEnabled=true, soundEffectsEnabled=true, menuFont="system-ui", menuClickStyle="";
   const avatarOriginals=[];
   let avatarScale=1;
   let avatarColorMode="original", avatarWireframe=false, avatarGhost=false;
@@ -167,6 +167,8 @@
       if(n==="Low Graphics"){active[n]=!active[n];renderer.setPixelRatio(active[n]?Math.min(devicePixelRatio,1):Math.min(devicePixelRatio,2));return;}
       if(n==="Disable Particles"){active[n]=!active[n];scene.traverse(o=>{if(o.isPoints)o.visible=!active[n];});return;}
       if(n==="Search Bar"){const q=window.prompt("Search mod names or categories:",searchQuery);if(q===null)return;searchQuery=q.trim();page=0;draw();toastSafe(searchQuery?"Showing matches for: "+searchQuery:"Search cleared");return;}
+      if(n==="Custom Font"){menuFont=menuFont==="system-ui"?"monospace":"system-ui";active[n]=menuFont==="monospace";draw();return;}
+      if(["Minecraft Click","Mechanical Click","Bubble Click","Silent Click"].includes(n)){menuClickStyle=n==="Silent Click"?"":n;["Minecraft Click","Mechanical Click","Bubble Click","Silent Click"].forEach(k=>active[k]=k===n);return;}
       if(n==="Ping Counter"){toastSafe("Ping is unavailable until online multiplayer is connected.");return;}
       if(n.startsWith("Teleport to ")){
         const spots={"Teleport to Stump":[0,3,0],"Teleport to City":[30,0,0],"Teleport to Canyons":[-30,0,20],"Teleport to Caves":[-18,0,-24],"Teleport to Mountains":[0,10,-35],"Teleport to Beach":[42,0,18],"Teleport to Clouds":[0,30,-10],"Teleport to Basement":[-36,-3,-18],"Teleport to Attic":[-36,8,-18],"Teleport to Bayou":[25,0,-30],"Teleport to Metropolis":[50,0,-20],"Teleport to Arcade":[-20,0,30],"Teleport to Rotating Map":[0,0,-45],"Teleport to Tutorial":[0,0,24],"Teleport to Mirror":[-8,0,8],"Teleport to Computer":[4,0,24]};
@@ -258,9 +260,9 @@
     const group=shown[0]?.group||"MOD MENU";
     ctx.textAlign="center";ctx.textBaseline="middle";
     ctx.fillStyle=active["RGB Text"]?"hsl("+(performance.now()/18%360)+",100%,70%)":"#ffe08a";ctx.font=(active["Bold Text"]?"bold ":"")+"40px system-ui";ctx.fillText("TREETOP TROOP",w/2,48);
-    ctx.fillStyle="#bce8c7";ctx.font="bold 28px system-ui";ctx.fillText(group,w/2,94);
-    ctx.fillStyle="#a9bac5";ctx.font="22px system-ui";ctx.fillText("Y: close  •  Right trigger: select",w/2,130);
-    if(active["FPS Counter"]){ctx.fillStyle="#72ff9f";ctx.font="bold 22px system-ui";ctx.fillText("FPS: "+fpsValue,w-88,24);}
+    ctx.fillStyle="#bce8c7";ctx.font="bold 28px "+menuFont;ctx.fillText(group,w/2,94);
+    ctx.fillStyle="#a9bac5";ctx.font="22px "+menuFont;ctx.fillText("Y: close  •  Right trigger: select",w/2,130);
+    if(active["FPS Counter"]){ctx.fillStyle="#72ff9f";ctx.font="bold 22px "+menuFont;ctx.fillText("FPS: "+fpsValue,w-88,24);}
     shown.forEach((e,i)=>{
       const y=170+i*91, state=entryState(e), isOn=state==="ON";
       ctx.fillStyle=active["RGB Buttons"]?"hsl("+(performance.now()/18+i*22%360)+",65%,28%)":(isOn?"#155d37":state==="DISABLED"?"#482b31":state==="HOOK"?"#303b46":"#26313b");
@@ -273,9 +275,9 @@
       ctx.fillStyle=isOn?"#72ff9f":state==="DISABLED"?"#ff8585":state==="HOOK"?"#ffc66d":"#c2cbd2";
       ctx.fillText(state,w-48,y+43);
     });
-    ctx.fillStyle="#ffe08a";ctx.font="bold 24px system-ui";ctx.textAlign="center";
+    ctx.fillStyle="#ffe08a";ctx.font="bold 24px "+menuFont;ctx.textAlign="center";
     ctx.fillText("◀ PREV",150,950);ctx.fillText("NEXT ▶",618,950);
-    ctx.fillStyle="#b7c7d0";ctx.font="20px system-ui";
+    ctx.fillStyle="#b7c7d0";ctx.font="20px "+menuFont;
     ctx.fillText("PAGE "+(page+1)+" / "+Math.max(1,Math.ceil(filtered.length/pageSize)),384,950);
     texture.needsUpdate=true;
   }
@@ -320,7 +322,7 @@
     const row=Math.floor((y-170)/91);
     if(row<0||row>=pageSize)return;
     const filtered=filteredEntries();const e=filtered[page*pageSize+row];if(!e)return;
-    applyLocal(e);draw();
+    applyLocal(e);if(menuClickStyle)playSafeTone(menuClickStyle);draw();
   }
   const _qMenu=new T.Quaternion();
   function tick(){
