@@ -9,7 +9,7 @@
 
   const API = window.TTGame;
   if (!API) { console.error('Treetop mod menu: game bridge is missing.'); return; }
-  const {T,renderer,scene,camera,rig,hands,handMat,avatar,POW,hemi,sun,applyPhysics,applyNight,teleport,setLocalModPlatform,toast,setGravity,setSpeed} = API;
+  const {T,renderer,scene,camera,rig,hands,handMat,avatar,POW,hemi,sun,applyPhysics,applyNight,teleport,setLocalModPlatform,updateLocalModPlatforms,toast,setGravity,setSpeed} = API;
 
   const groups = [
     ["Gun & Target Variants", `Tag Gun|Untag Gun|Freeze Gun|Unfreeze Gun|Fling Gun|Launch Gun|Slow Gun|Vibrate Gun|Kick Gun|Lag Gun|Crash Gun|Blind Gun|Size Gun|Giant Gun|Tiny Gun|Orbit Gun|Follow Gun|Teleport Gun|Rig Gun|Grab Gun|Explode Gun|Firework Gun|Snowball Gun|Balloon Gun|Rock Gun|Confetti Gun|Lightning Gun|Black Hole Gun|Gravity Gun|Portal Gun|Copy ID Gun|Info Gun|Steal Color Gun|Cosmetic Gun|Mute Gun|Kick All Gun`],
@@ -42,7 +42,7 @@
     "Straight Pointer","Curved Pointer","Rainbow Pointer","Hidden Pointer","Thick Pointer","Thin Pointer",
     "RGB Border","RGB Text","RGB Buttons","Outline Text","Bold Text",
     "Notifications On","Notifications Off","Sound Effects On","Sound Effects Off",
-    "Disable All Mods","Random Color","Custom Color","RGB Monke","Rainbow Fur","Golden Monke","Ghost Monke","Wireframe Monke","Big Monke","Small Monke","Normal Size","Restore Fur Color","Platforms","Invis Platforms","Giant Platforms","Small Platforms","RGB Platforms"
+    "Disable All Mods","Random Color","Custom Color","RGB Monke","Rainbow Fur","Golden Monke","Ghost Monke","Wireframe Monke","Big Monke","Small Monke","Normal Size","Restore Fur Color","Platforms","Invis Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms"
   ]);
   const themes = {
     "Dark Theme":["#081018","#65d98b"],"Light Theme":["#eaf2f7","#246b49"],
@@ -97,7 +97,7 @@
   function setAvatarColor(color){avatarMaterials.forEach(m=>{if(m.color)m.color.copy(color);});}
   function applyAvatarMaterialFlags(){avatarMaterials.forEach(m=>{m.wireframe=avatarWireframe;m.transparent=avatarGhost||avatarOriginals.find(x=>x.m===m)?.transparent;m.opacity=avatarGhost?.38:(avatarOriginals.find(x=>x.m===m)?.opacity??1);m.depthWrite=avatarGhost?false:(avatarOriginals.find(x=>x.m===m)?.depthWrite??true);m.needsUpdate=true;});}
   function restoreAvatarAppearance(){avatarOriginals.forEach(x=>{if(x.color&&x.m.color)x.m.color.copy(x.color);x.m.transparent=x.transparent;x.m.opacity=x.opacity;x.m.wireframe=x.wireframe;x.m.depthWrite=x.depthWrite;x.m.needsUpdate=true;});avatarWireframe=false;avatarGhost=false;avatarColorMode="original";avatarScale=1;if(avatar)avatar.scale.setScalar(.13);}
-  function disableAllLocal(){Object.keys(active).forEach(k=>active[k]=false);["Platforms","Invis Platforms","Giant Platforms","Small Platforms","RGB Platforms"].forEach(k=>setLocalModPlatform(k,false));restoreAvatarAppearance();POW.fly=POW.speed=POW.moon=POW.night=false;setGravity(9.8);camera.fov=baseFov;camera.updateProjectionMatrix();renderer.setPixelRatio(originalPixelRatio);makeWeather("clear");scene.background=originalBackground&&originalBackground.clone?originalBackground.clone():originalBackground;if(scene.fog&&fogOld){scene.fog.near=fogOld.near;scene.fog.far=fogOld.far;scene.fog.color.copy(fogOld.color);}scene.traverse(o=>{if(o.isPoints)o.visible=true;});if(fullbrightOld){hemi.intensity=fullbrightOld.h;sun.intensity=fullbrightOld.s;fullbrightOld=null;}if(shadowsOld!==null){renderer.shadowMap.enabled=shadowsOld;shadowsOld=null;}if(pointerLine)pointerLine.visible=false;menuTheme=["rgba(8,16,24,.96)","#65d98b"];menuScale=1;if(panel)panel.scale.setScalar(1);applyPhysics();applyNight();draw();toastSafe("Local mods disabled and settings restored");}
+  function disableAllLocal(){Object.keys(active).forEach(k=>active[k]=false);["Platforms","Invis Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms"].forEach(k=>setLocalModPlatform(k,false));restoreAvatarAppearance();POW.fly=POW.speed=POW.moon=POW.night=false;setGravity(9.8);camera.fov=baseFov;camera.updateProjectionMatrix();renderer.setPixelRatio(originalPixelRatio);makeWeather("clear");scene.background=originalBackground&&originalBackground.clone?originalBackground.clone():originalBackground;if(scene.fog&&fogOld){scene.fog.near=fogOld.near;scene.fog.far=fogOld.far;scene.fog.color.copy(fogOld.color);}scene.traverse(o=>{if(o.isPoints)o.visible=true;});if(fullbrightOld){hemi.intensity=fullbrightOld.h;sun.intensity=fullbrightOld.s;fullbrightOld=null;}if(shadowsOld!==null){renderer.shadowMap.enabled=shadowsOld;shadowsOld=null;}if(pointerLine)pointerLine.visible=false;menuTheme=["rgba(8,16,24,.96)","#65d98b"];menuScale=1;if(panel)panel.scale.setScalar(1);applyPhysics();applyNight();draw();toastSafe("Local mods disabled and settings restored");}
   function updatePointerStyle(){if(!pointerLine||!pointerMaterial)return;pointerLine.visible=visible&&pointerMode!=="hidden";pointerMaterial.color.set(pointerMode==="rainbow"?new T.Color().setHSL((performance.now()%4000)/4000,1,.6):0x65d98b);pointerLine.material.linewidth=active["Thick Pointer"]?4:1;}
   function saveProfile(n){profileStore[n]={active:{...active},theme:[...menuTheme],scale:menuScale};toastSafe(n+" saved for this session");}
   function loadProfile(n){const p=profileStore[n];if(!p){toastSafe("No saved profile in this session");return;}Object.keys(active).forEach(k=>delete active[k]);Object.assign(active,p.active);menuTheme=[...p.theme];menuScale=p.scale;draw();toastSafe(n+" loaded");}
@@ -133,7 +133,7 @@
     if(blocked.test(n)){toastSafe(n+" is disabled for shared-room safety.");return;}
     if(!implemented.has(n)&&!safeLocal.has(n)){toastSafe(n+" still needs a game-specific hook.");return;}
     if(safeLocal.has(n)){
-      if(["Platforms","Invis Platforms","Giant Platforms","Small Platforms","RGB Platforms"].includes(n)){
+      if(["Platforms","Invis Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms"].includes(n)){
         active[n]=!active[n];setLocalModPlatform(n,active[n]);return;
       }
       if(n==="Random Color"||n==="Custom Color"){setAvatarColor(new T.Color(Math.random(),Math.random(),Math.random()));avatarColorMode="custom";active[n]=true;active["RGB Monke"]=false;active["Rainbow Fur"]=false;return;}
@@ -288,7 +288,7 @@
     panel.renderOrder=999;
     g.add(panel);leftController.add(g);g.visible=false;menuGroup=g;
     pointerMaterial=new T.LineBasicMaterial({color:0x65d98b,transparent:true,opacity:.8});
-    const pointerGeo=new T.BufferGeometry().setFromPoints([new T.Vector3(0,0,0),new T.Vector3(0,0,-pointerLength)]);
+    const pointerGeo=new T.BufferGeometry().setFromPoints(Array.from({length:13},(_,i)=>new T.Vector3(0,0,-pointerLength*i/12)));
     pointerLine=new T.Line(pointerGeo,pointerMaterial);pointerLine.visible=false;rightController.add(pointerLine);
     draw();
   }
@@ -318,10 +318,10 @@
   const _qMenu=new T.Quaternion();
   function tick(){
     if(!menuGroup)return;
-    updateWeather(.016);
+    updateWeather(.016);if(typeof updateLocalModPlatforms==="function")updateLocalModPlatforms(.016);
     if(avatarColorMode==="rainbow"){avatarColorPhase=(avatarColorPhase+.003)%1;setAvatarColor(new T.Color().setHSL(avatarColorPhase,.9,.58));}
 
-    if(pointerLine&&rightController){pointerLine.visible=visible&&pointerMode!=="hidden";pointerLine.scale.setScalar(1);if(pointerMaterial){pointerMaterial.color.set(pointerMode==="rainbow"?new T.Color().setHSL((performance.now()%4000)/4000,1,.6):0x65d98b);}if(pointerLine.geometry&&pointerLine.geometry.attributes.position){const p=pointerLine.geometry.attributes.position; p.setXYZ(1,0,0,-pointerLength);p.needsUpdate=true;pointerLine.geometry.computeBoundingSphere();}}
+    if(pointerLine&&rightController){pointerLine.visible=visible&&pointerMode!=="hidden";pointerLine.scale.setScalar(1);if(pointerMaterial){pointerMaterial.color.set(pointerMode==="rainbow"?new T.Color().setHSL((performance.now()%4000)/4000,1,.6):0x65d98b);}if(pointerLine.geometry&&pointerLine.geometry.attributes.position){const p=pointerLine.geometry.attributes.position;for(let i=0;i<p.count;i++){const t=i/(p.count-1);const z=-pointerLength*t;const bend=pointerMode==="curved"?-.55*Math.sin(Math.PI*t):0;p.setXYZ(i,bend,0,z);}p.needsUpdate=true;pointerLine.geometry.computeBoundingSphere();}}
     const now=performance.now();fpsFrames++;
     if(!fpsStamp)fpsStamp=now;
     if(now-fpsStamp>=500){fpsValue=Math.round(fpsFrames*1000/(now-fpsStamp));fpsFrames=0;fpsStamp=now;if(active["FPS Counter"]&&visible)draw();}
