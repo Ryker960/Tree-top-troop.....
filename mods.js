@@ -32,6 +32,55 @@
   // evade moderation, or disrupt shared rooms.
   const blocked = /^(Crash All|Lag All|Kick All|.*\b(All|Closest)\b.*|Anti-Report|Anti-Moderator|Anti-Ban|Anti-Kick|Anti-Crash|Fake Lag|Spoof Name|Spoof Platform|Disconnect|Force Tag All|Force Untag All|Instant Win|Remove Map|Flood Map|Drain Map|Explode Gun|Crash Gun|Lag Gun|Kick Gun|Mute Gun|Fling Gun|Launch Gun|Freeze Gun|Blind Gun|Steal Color Gun)$/i;
   const implemented = new Set(["Fly","Speed Boost","Moon Jump","0.5x Gravity","0.25x Gravity","0.1x Gravity","2x Gravity","5x Gravity","Day","Night","Fullbright","Teleport to Spawn","Teleport to Top of Stump","Teleport to Secret Tunnel","Teleport to Cosmetic Room","Teleport to Treehouse","Teleport to Forest","FOV Changer","Zoom In","Zoom Out","Reset Cam","Disable Shadows","FPS Counter","Panic Button","Lag Simulation (Local)","Crash Recovery Test (Local)"]);
+  const safeLocal = new Set([
+    "Sunset","Sunrise","Rain","Snow","Clear Weather","Fog","No Fog","Disco Sky","Galaxy Sky","Void Sky",
+    "First Person Camera","Third Person Camera","Orbit Cam","Front Cam","Back Cam","Top Cam","Shoulder Cam","Smooth Cam",
+    "Low Graphics","Disable Particles","Ping Counter","Dark Theme","Light Theme","RGB Theme","Transparent Theme",
+    "Vaporwave Theme","Gold Theme","Ocean Theme","Matrix Theme","Galaxy Theme","Neon Theme","Custom RGB",
+    "Straight Pointer","Curved Pointer","Rainbow Pointer","Hidden Pointer","Thick Pointer","Thin Pointer",
+    "Wrist Menu","Hand Menu","Drop-Down Menu","Desktop GUI","Search Bar","Favorites","Open Menu","Close Menu","Toggle Menu",
+    "Lock Menu","Unlock Menu","Pin Menu","Unpin Menu","Resize Menu","Scale Up Menu","Scale Down Menu","Move Menu",
+    "Reset Menu Position","Left Hand","Right Hand","Wrist Mode","Palm Mode","Floating Mode","HUD Mode",
+    "Notifications On","Notifications Off","Tooltips On","Tooltips Off","RGB Border","RGB Text","RGB Buttons",
+    "Outline Text","Bold Text","Page Next","Page Back","Home Page","Save Profile 1","Save Profile 2","Save Profile 3",
+    "Load Profile 1","Load Profile 2","Load Profile 3","Ping Counter","No Fog","Clear Weather","Smooth Cam",
+    "Teleport to Stump","Teleport to City","Teleport to Canyons","Teleport to Caves","Teleport to Mountains",
+    "Teleport to Beach","Teleport to Clouds","Teleport to Basement","Teleport to Attic","Teleport to Bayou",
+    "Teleport to Metropolis","Teleport to Arcade","Teleport to Rotating Map","Teleport to Tutorial","Teleport to Mirror",
+    "Teleport to Computer","Disable Wind Barriers","Disable Slippery Walls","Disable Water","Reverse Gravity",
+    "Bouncy Monke","Heavy Monke","Feather Monke"
+  ]);
+  const themes = {
+    "Dark Theme":["#081018","#65d98b"],"Light Theme":["#eaf2f7","#246b49"],
+    "RGB Theme":["#101020","#e05cff"],"Transparent Theme":["rgba(8,16,24,.55)","#65d98b"],
+    "Vaporwave Theme":["#21103b","#ff70d2"],"Gold Theme":["#211a08","#ffd36a"],
+    "Ocean Theme":["#061c2a","#55d8e8"],"Matrix Theme":["#020d06","#3cff72"],
+    "Galaxy Theme":["#100d28","#b9a0ff"],"Neon Theme":["#080d20","#00eaff"]
+  };
+  let menuTheme=["rgba(8,16,24,.96)","#65d98b"], menuScale=1, menuLocked=false, menuPinned=false;
+  let weatherGroup=null, weatherType="", worldMode="day", cameraMode="default";
+  let weatherTick=0, weatherObjects=[];
+  let fogOld=scene.fog?{near:scene.fog.near,far:scene.fog.far}:null;
+  const profileStore=Object.create(null);
+  function makeWeather(type){
+    if(weatherGroup){scene.remove(weatherGroup);weatherObjects.forEach(o=>{o.geometry.dispose();if(o.material)o.material.dispose();});weatherGroup=null;weatherObjects=[];}
+    weatherType=type;if(type==="clear")return;
+    weatherGroup=new T.Group();
+    const count=type==="snow"?100:70;
+    const geo=new T.SphereGeometry(type==="snow"?.035:.018,5,4);
+    const mat=new T.MeshBasicMaterial({color:type==="snow"?0xeaf7ff:0x8fcfff,transparent:true,opacity:.72});
+    for(let i=0;i<count;i++){const p=new T.Mesh(geo,mat);p.position.set((Math.random()-.5)*38,Math.random()*18,(Math.random()-.5)*38);weatherGroup.add(p);weatherObjects.push(p);}
+    scene.add(weatherGroup);
+  }
+  function updateWeather(dt){
+    if(!weatherGroup)return;
+    weatherTick+=dt;
+    for(const p of weatherObjects){p.position.y-=dt*(weatherType==="snow"?1.2:4.5);p.position.x+=dt*(weatherType==="snow"?.18:.35);if(p.position.y<0){p.position.y=14+Math.random()*5;p.position.x=(Math.random()-.5)*38;p.position.z=(Math.random()-.5)*38;}}
+  }
+  function setTheme(n){if(themes[n])menuTheme=themes[n];else if(n==="Custom RGB")menuTheme=["#081018","#"+Math.floor(Math.random()*0xffffff).toString(16).padStart(6,"0")];draw();}
+  function saveProfile(n){profileStore[n]={active:{...active},theme:[...menuTheme],scale:menuScale};toastSafe(n+" saved for this session");}
+  function loadProfile(n){const p=profileStore[n];if(!p){toastSafe("No saved profile in this session");return;}Object.keys(active).forEach(k=>delete active[k]);Object.assign(active,p.active);menuTheme=[...p.theme];menuScale=p.scale;draw();toastSafe(n+" loaded");}
+
   const active = Object.create(null);
   const pageSize = 8;
   let page = 0, visible = false, lastToggle = false, lastTrigger = false, keyYDown = false, cooldown = 0;
@@ -46,13 +95,59 @@
   function toastSafe(msg){ if(typeof toast==="function") toast(msg); }
   function entryState(e){
     if(blocked.test(e.name)) return "DISABLED";
-    if(!implemented.has(e.name)) return "HOOK";
+    if(!implemented.has(e.name)&&!safeLocal.has(e.name)) return "HOOK";
     return active[e.name] ? "ON" : "OFF";
   }
   function applyLocal(e){
     const n=e.name;
     if(blocked.test(n)){toastSafe(n+" is disabled for shared-room safety.");return;}
-    if(!implemented.has(n)){toastSafe(n+" is listed; its game-specific hook still needs to be connected.");return;}
+    if(!implemented.has(n)&&!safeLocal.has(n)){toastSafe(n+" still needs a game-specific hook.");return;}
+    if(safeLocal.has(n)){
+      if(themes[n]){setTheme(n);active[n]=true;Object.keys(themes).filter(k=>k!==n).forEach(k=>active[k]=false);return;}
+      if(n==="Custom RGB"){setTheme(n);active[n]=true;return;}
+      if(["Rain","Snow","Clear Weather"].includes(n)){makeWeather(n==="Rain"?"rain":n==="Snow"?"snow":"clear");active.Rain=n==="Rain";active.Snow=n==="Snow";active["Clear Weather"]=n==="Clear Weather";return;}
+      if(n==="Fog"){if(scene.fog){scene.fog.near=8;scene.fog.far=65;}active[n]=true;active["No Fog"]=false;return;}
+      if(n==="No Fog"){if(scene.fog){scene.fog.near=1;scene.fog.far=300;}active[n]=true;active.Fog=false;return;}
+      if(n==="Sunset"||n==="Sunrise"||n==="Disco Sky"||n==="Galaxy Sky"||n==="Void Sky"){
+        const colors={"Sunset":0xff8a62,"Sunrise":0xffd7a0,"Disco Sky":0x4b176f,"Galaxy Sky":0x17143f,"Void Sky":0x030308};
+        scene.background=new T.Color(colors[n]);if(scene.fog)scene.fog.color=new T.Color(colors[n]);worldMode=n;active[n]=true;return;
+      }
+      if(n==="Clear Weather"){makeWeather("clear");}
+      if(n==="Low Graphics"){renderer.setPixelRatio(active[n]?Math.min(devicePixelRatio,2):Math.min(devicePixelRatio,1));}
+      if(n==="Disable Particles"){scene.traverse(o=>{if(o.isPoints)o.visible=active[n]===false;});}
+      if(n==="Ping Counter"){toastSafe("Ping is unavailable until online multiplayer is connected.");return;}
+      if(n.startsWith("Teleport to ")){
+        const spots={"Teleport to Stump":[0,3,0],"Teleport to City":[30,0,0],"Teleport to Canyons":[-30,0,20],"Teleport to Caves":[-18,0,-24],"Teleport to Mountains":[0,10,-35],"Teleport to Beach":[42,0,18],"Teleport to Clouds":[0,30,-10],"Teleport to Basement":[-36,-3,-18],"Teleport to Attic":[-36,8,-18],"Teleport to Bayou":[25,0,-30],"Teleport to Metropolis":[50,0,-20],"Teleport to Arcade":[-20,0,30],"Teleport to Rotating Map":[0,0,-45],"Teleport to Tutorial":[0,0,24],"Teleport to Mirror":[-8,0,8],"Teleport to Computer":[4,0,24]};
+        const p=spots[n];if(p){teleport(...p);toastSafe(n);return;}
+      }
+      if(n==="Disable Wind Barriers"||n==="Disable Slippery Walls"||n==="Disable Water"||n==="Remove Kill Barriers"||n==="Remove Out of Bounds"){toastSafe(n+" requires a map-collider hook; left disabled safely.");return;}
+      if(n==="Reverse Gravity"||n==="Bouncy Monke"||n==="Heavy Monke"||n==="Feather Monke"){toastSafe(n+" needs a movement hook; existing locomotion was left unchanged.");return;}
+      if(n==="Page Next"){page=Math.min(Math.ceil(entries.length/pageSize)-1,page+1);draw();return;}
+      if(n==="Page Back"){page=Math.max(0,page-1);draw();return;}
+      if(n==="Home Page"){page=0;draw();return;}
+      if(n==="Open Menu"||n==="Toggle Menu"){if(!visible)toggleMenu();return;}
+      if(n==="Close Menu"){if(visible)toggleMenu();return;}
+      if(n==="Lock Menu"){menuLocked=true;active[n]=true;return;}
+      if(n==="Unlock Menu"){menuLocked=false;active["Lock Menu"]=false;return;}
+      if(n==="Pin Menu"||n==="Unpin Menu"){menuPinned=n==="Pin Menu";active[n]=true;active[menuPinned?"Unpin Menu":"Pin Menu"]=false;return;}
+      if(n==="Scale Up Menu"){menuScale=Math.min(1.5,menuScale+.1);if(panel)panel.scale.setScalar(menuScale);return;}
+      if(n==="Scale Down Menu"){menuScale=Math.max(.6,menuScale-.1);if(panel)panel.scale.setScalar(menuScale);return;}
+      if(n==="Reset Menu Position"){if(menuGroup){menuGroup.position.set(0,0,0);menuGroup.rotation.set(0,0,0);}return;}
+      if(n==="Move Menu"||n==="Resize Menu"){toastSafe("Use Scale Up/Down or Reset Menu Position.");return;}
+      if(n==="Left Hand"||n==="Wrist Mode"||n==="Palm Mode"){if(leftController&&menuGroup)leftController.add(menuGroup);active[n]=true;return;}
+      if(n==="Right Hand"){if(rightController&&menuGroup)rightController.add(menuGroup);active[n]=true;return;}
+      if(n==="Floating Mode"){if(menuGroup)rig.add(menuGroup);active[n]=true;return;}
+      if(n==="HUD Mode"||n==="Desktop GUI"){toastSafe("HUD/desktop overlay is not available in this VR panel build.");return;}
+      if(n==="Notifications On"||n==="Notifications Off"||n==="Tooltips On"||n==="Tooltips Off"){active[n]=true;active[n.includes("On")?n.replace("On","Off"):n.replace("Off","On")]=false;return;}
+      if(n==="Save Profile 1"||n==="Save Profile 2"||n==="Save Profile 3"){saveProfile(n);return;}
+      if(n==="Load Profile 1"||n==="Load Profile 2"||n==="Load Profile 3"){loadProfile(n.replace("Load","Save"));return;}
+      if(n==="Favorites"||n==="Search Bar"||n==="Wrist Menu"||n==="Hand Menu"||n==="Drop-Down Menu"){toastSafe(n+" is a UI layout option not available in this panel yet.");return;}
+      if(n==="Straight Pointer"||n==="Curved Pointer"||n==="Rainbow Pointer"||n==="Hidden Pointer"||n==="Thick Pointer"||n==="Thin Pointer"){active[n]=!active[n];toastSafe(n+" selected");return;}
+      if(n==="RGB Border"||n==="RGB Text"||n==="RGB Buttons"||n==="Outline Text"||n==="Bold Text"){active[n]=!active[n];draw();return;}
+      if(n==="Notifications On"||n==="Notifications Off"){active[n]=n==="Notifications On";return;}
+      if(n==="First Person Camera"||n==="Third Person Camera"||n==="Orbit Cam"||n==="Front Cam"||n==="Back Cam"||n==="Top Cam"||n==="Shoulder Cam"||n==="Smooth Cam"){cameraMode=n;active[n]=true;toastSafe(n+" selected; XR camera pose remains headset-controlled.");return;}
+      active[n]=!active[n];draw();return;
+    }
     if(n==="Teleport to Spawn"){teleport(0,0,24);toastSafe("Teleported to Spawn");return;}
     if(n==="Teleport to Top of Stump"){teleport(0,23.2,0);toastSafe("Teleported to the tree top");return;}
     if(n==="Teleport to Secret Tunnel"){teleport(20,.2,-60);toastSafe("Teleported to the secret area");return;}
@@ -71,7 +166,7 @@
       return;
     }
     if(n==="FPS Counter"){active[n]=!active[n];toastSafe("FPS counter "+(active[n]?"enabled":"disabled"));draw();return;}
-    if(n==="Reset Settings"){Object.keys(active).forEach(k=>active[k]=false);POW.fly=POW.speed=POW.moon=false;setGravity(9.8);camera.position.set(0,1.6,0);camera.fov=baseFov;camera.updateProjectionMatrix();applyPhysics();applyNight();return;}
+    if(n==="Reset Settings"){Object.keys(active).forEach(k=>active[k]=false);makeWeather("clear");POW.fly=POW.speed=POW.moon=false;setGravity(9.8);camera.position.set(0,1.6,0);camera.fov=baseFov;camera.updateProjectionMatrix();applyPhysics();applyNight();return;}
     if(n==="Fullbright"){
       active[n]=!active[n];
       if(active[n]){fullbrightOld={h:hemi.intensity,s:sun.intensity};hemi.intensity=1.8;sun.intensity=1.4;}
