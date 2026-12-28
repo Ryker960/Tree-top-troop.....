@@ -31,7 +31,7 @@
   // These entries stay visible but disabled because they target other players,
   // evade moderation, or disrupt shared rooms.
   const blocked = /^(Crash All|Lag All|Kick All|.*\b(All|Closest)\b.*|Anti-Report|Anti-Moderator|Anti-Ban|Anti-Kick|Anti-Crash|Fake Lag|Spoof Name|Spoof Platform|Disconnect|Force Tag All|Force Untag All|Instant Win|Remove Map|Flood Map|Drain Map|Explode Gun|Crash Gun|Lag Gun|Kick Gun|Mute Gun|Fling Gun|Launch Gun|Freeze Gun|Blind Gun|Steal Color Gun)$/i;
-  const implemented = new Set(["Fly","Speed Boost","Super Speed","Moon Jump","0.5x Gravity","0.25x Gravity","0.1x Gravity","2x Gravity","5x Gravity","Day","Night","Fullbright","Teleport to Spawn","Teleport to Top of Stump","Teleport to Secret Tunnel","Teleport to Cosmetic Room","Teleport to Treehouse","Teleport to Forest","Teleport to Top of Stump","FOV Changer","Reset Cam","Sound Effects On","Sound Effects Off","Panic Button","Lag Simulation (Local)","Crash Recovery Test (Local)"]);
+  const implemented = new Set(["Fly","Speed Boost","Moon Jump","0.5x Gravity","0.25x Gravity","0.1x Gravity","2x Gravity","5x Gravity","Day","Night","Fullbright","Teleport to Spawn","Teleport to Top of Stump","Teleport to Secret Tunnel","Teleport to Cosmetic Room","Teleport to Treehouse","Teleport to Forest","FOV Changer","Zoom In","Zoom Out","Reset Cam","Disable Shadows","FPS Counter","Panic Button","Lag Simulation (Local)","Crash Recovery Test (Local)"]);
   const active = Object.create(null);
   const pageSize = 8;
   let page = 0, visible = false, lastToggle = false, lastTrigger = false, keyYDown = false, cooldown = 0;
@@ -39,7 +39,7 @@
   const raycaster = new T.Raycaster();
   const origin = new T.Vector3(), direction = new T.Vector3(0,0,-1);
   const baseFov = camera.fov;
-  let fullbrightOld = null;
+  let fullbrightOld = null;\n  let shadowsOld = null;\n  let fpsFrames = 0, fpsValue = 0, fpsStamp = 0;
 
   function toastSafe(msg){ if(typeof toast==="function") toast(msg); }
   function entryState(e){
@@ -103,7 +103,7 @@
     ctx.textAlign="center";ctx.textBaseline="middle";
     ctx.fillStyle="#ffe08a";ctx.font="bold 40px system-ui";ctx.fillText("TREETOP TROOP",w/2,48);
     ctx.fillStyle="#bce8c7";ctx.font="bold 28px system-ui";ctx.fillText(group,w/2,94);
-    ctx.fillStyle="#a9bac5";ctx.font="22px system-ui";ctx.fillText("Y: close  •  Right trigger: select",w/2,130);
+    ctx.fillStyle="#a9bac5";ctx.font="22px system-ui";ctx.fillText("Y: close  •  Right trigger: select",w/2,130);\n    if(active["FPS Counter"]){ctx.fillStyle="#72ff9f";ctx.font="bold 22px system-ui";ctx.fillText("FPS: "+fpsValue,w-88,24);}
     shown.forEach((e,i)=>{
       const y=170+i*91, state=entryState(e), isOn=state==="ON";
       ctx.fillStyle=isOn?"#155d37":state==="DISABLED"?"#482b31":state==="HOOK"?"#303b46":"#26313b";
