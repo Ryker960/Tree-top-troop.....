@@ -106,7 +106,7 @@
   }
   function restoreAvatarAppearance(){avatarOriginals.forEach(x=>{if(x.color&&x.m.color)x.m.color.copy(x.color);x.m.transparent=x.transparent;x.m.opacity=x.opacity;x.m.wireframe=x.wireframe;x.m.depthWrite=x.depthWrite;x.m.needsUpdate=true;});avatarWireframe=false;avatarGhost=false;avatarGhostOpacity=.38;avatarColorMode="original";avatarScale=1;if(avatar)avatar.scale.setScalar(.13);}
   function disableAllLocal(){Object.keys(active).forEach(k=>active[k]=false);["Platforms","Invis Platforms","Ghost Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms"].forEach(k=>setLocalModPlatform(k,false));restoreAvatarAppearance();POW.fly=POW.speed=POW.moon=POW.night=false;setGravity(9.8);setSpeed(1);camera.fov=baseFov;camera.updateProjectionMatrix();renderer.setPixelRatio(originalPixelRatio);makeWeather("clear");scene.background=originalBackground&&originalBackground.clone?originalBackground.clone():originalBackground;if(scene.fog&&fogOld){scene.fog.near=fogOld.near;scene.fog.far=fogOld.far;scene.fog.color.copy(fogOld.color);}scene.traverse(o=>{if(o.isPoints)o.visible=true;});if(fullbrightOld){hemi.intensity=fullbrightOld.h;sun.intensity=fullbrightOld.s;fullbrightOld=null;}setWorldWireframe(false);visionMode="";renderer.domElement.style.filter=originalCanvasFilter;if(shadowsOld!==null){renderer.shadowMap.enabled=shadowsOld;shadowsOld=null;}if(pointerLine)pointerLine.visible=false;menuTheme=["rgba(8,16,24,.96)","#65d98b"];menuScale=1;if(panel)panel.scale.setScalar(1);applyPhysics();applyNight();draw();toastSafe("Local mods disabled and settings restored");}
-  function updatePointerStyle(){if(!pointerLine||!pointerMaterial)return;pointerLine.visible=visible&&pointerMode!=="hidden";pointerMaterial.color.set(pointerMode==="rainbow"?new T.Color().setHSL((performance.now()%4000)/4000,1,.6):0x65d98b);pointerLine.material.linewidth=active["Thick Pointer"]?4:1;}
+  function updatePointerStyle(){if(!pointerLine)return;pointerLine.visible=visible&&pointerMode!=="hidden";}
   function saveProfile(n){profileStore[n]={active:{...active},theme:[...menuTheme],scale:menuScale};toastSafe(n+" saved for this session");}
   function loadProfile(n){const p=profileStore[n];if(!p){toastSafe("No saved profile in this session");return;}Object.keys(active).forEach(k=>delete active[k]);Object.assign(active,p.active);menuTheme=[...p.theme];menuScale=p.scale;draw();toastSafe(n+" loaded");}
 
@@ -404,9 +404,14 @@
     panel.position.set(.22,.04,-.38);panel.rotation.set(-.18,-.12,0);
     panel.renderOrder=999;
     g.add(panel);leftController.add(g);g.visible=false;menuGroup=g;
-    pointerMaterial=new T.LineBasicMaterial({color:0x65d98b,transparent:true,opacity:.8});
-    const pointerGeo=new T.BufferGeometry().setFromPoints(Array.from({length:13},(_,i)=>new T.Vector3(0,0,-pointerLength*i/12)));
-    pointerLine=new T.Line(pointerGeo,pointerMaterial);pointerLine.visible=false;rightController.add(pointerLine);
+    pointerMaterial=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:1,depthTest:false});
+    const pointerGeo=new T.CylinderGeometry(.012,.012,pointerLength,10,1,false);
+    pointerLine=new T.Mesh(pointerGeo,pointerMaterial);
+    pointerLine.rotation.x=-Math.PI/2;
+    pointerLine.position.set(0,0,-pointerLength/2);
+    pointerLine.renderOrder=1000;
+    pointerLine.visible=false;
+    rightController.add(pointerLine);
     draw();
   }
   let menuGroup=null;
@@ -445,7 +450,7 @@
     updateWeather(.016);if(typeof updateLocalModPlatforms==="function")updateLocalModPlatforms(.016);updateLocalEffects(.016);
     if(avatarColorMode==="rainbow"){avatarColorPhase=(avatarColorPhase+.003)%1;setAvatarColor(new T.Color().setHSL(avatarColorPhase,.9,.58));}
 
-    if(pointerLine&&rightController){pointerLine.visible=visible&&pointerMode!=="hidden";pointerLine.scale.setScalar(1);if(pointerMaterial){pointerMaterial.color.set(pointerMode==="rainbow"?new T.Color().setHSL((performance.now()%4000)/4000,1,.6):0x65d98b);}if(pointerLine.geometry&&pointerLine.geometry.attributes.position){const p=pointerLine.geometry.attributes.position;for(let i=0;i<p.count;i++){const t=i/(p.count-1);const z=-pointerLength*t;const bend=pointerMode==="curved"?-.55*Math.sin(Math.PI*t):0;p.setXYZ(i,bend,0,z);}p.needsUpdate=true;pointerLine.geometry.computeBoundingSphere();}}
+    if(pointerLine){pointerLine.visible=visible&&pointerMode!=="hidden";}
     const now=performance.now();fpsFrames++;
     if(!fpsStamp)fpsStamp=now;
     if(now-fpsStamp>=500){fpsValue=Math.round(fpsFrames*1000/(now-fpsStamp));fpsFrames=0;fpsStamp=now;if(active["FPS Counter"]&&visible)draw();}
