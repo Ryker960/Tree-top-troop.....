@@ -42,7 +42,7 @@
     "Straight Pointer","Curved Pointer","Rainbow Pointer","Hidden Pointer","Thick Pointer","Thin Pointer",
     "RGB Border","RGB Text","RGB Buttons","Outline Text","Bold Text",
     "Notifications On","Notifications Off","Sound Effects On","Sound Effects Off",
-    "Disable All Mods","Random Color","Custom Color","RGB Monke","Rainbow Fur","Golden Monke","Ghost Monke","Wireframe Monke","Big Monke","Small Monke","Normal Size","Restore Fur Color","Platforms","Invis Platforms","Ghost Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms","Teleport Gun","Mosa Speed","Comp Speed","Mega Speed","Slow Motion","Wrist Menu","Hand Menu","Search Bar"
+    "Disable All Mods","Random Color","Custom Color","RGB Monke","Rainbow Fur","Golden Monke","Ghost Monke","Wireframe Monke","Big Monke","Small Monke","Normal Size","Restore Fur Color","Platforms","Invis Platforms","Ghost Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms","Teleport Gun","Mosa Speed","Comp Speed","Mega Speed","Slow Motion","Wrist Menu","Hand Menu","Search Bar","Move Menu","Resize Menu","Lock Menu","Unlock Menu","Pin Menu","Unpin Menu"
   ]);
   const themes = {
     "Dark Theme":["#081018","#65d98b"],"Light Theme":["#eaf2f7","#246b49"],
@@ -180,13 +180,14 @@
       if(n==="Open Menu"){if(!visible)toggleMenu();return;}
       if(n==="Toggle Menu"){toggleMenu();return;}
       if(n==="Close Menu"){if(visible)toggleMenu();return;}
-      if(n==="Lock Menu"){menuLocked=true;active[n]=true;return;}
-      if(n==="Unlock Menu"){menuLocked=false;active["Lock Menu"]=false;return;}
+      if(n==="Lock Menu"){menuLocked=true;active[n]=true;active["Unlock Menu"]=false;return;}
+      if(n==="Unlock Menu"){menuLocked=false;active["Lock Menu"]=false;active[n]=true;return;}
       if(n==="Pin Menu"||n==="Unpin Menu"){menuPinned=n==="Pin Menu";active[n]=true;active[menuPinned?"Unpin Menu":"Pin Menu"]=false;return;}
       if(n==="Scale Up Menu"){menuScale=Math.min(1.5,menuScale+.1);if(panel)panel.scale.setScalar(menuScale);return;}
       if(n==="Scale Down Menu"){menuScale=Math.max(.6,menuScale-.1);if(panel)panel.scale.setScalar(menuScale);return;}
       if(n==="Reset Menu Position"){if(menuGroup){menuGroup.position.set(0,0,0);menuGroup.rotation.set(0,0,0);}return;}
-      if(n==="Move Menu"||n==="Resize Menu"){toastSafe("Use Scale Up/Down or Reset Menu Position.");return;}
+      if(n==="Move Menu"){if(menuLocked||menuPinned){toastSafe("Unlock and unpin the menu before moving it.");return;}if(menuGroup){menuGroup.position.x+=.04;menuGroup.position.y+=.025;}return;}
+      if(n==="Resize Menu"){if(menuLocked){toastSafe("Unlock the menu before resizing it.");return;}menuScale=Math.min(1.5,menuScale+.1);if(panel)panel.scale.setScalar(menuScale);return;}
       if(n==="Left Hand"||n==="Wrist Mode"||n==="Palm Mode"||n==="Wrist Menu"||n==="Hand Menu"){if(leftController&&menuGroup)leftController.add(menuGroup);active[n]=true;return;}
       if(n==="Right Hand"){if(rightController&&menuGroup)rightController.add(menuGroup);active[n]=true;return;}
       if(n==="Floating Mode"){if(menuGroup)rig.add(menuGroup);active[n]=true;return;}
