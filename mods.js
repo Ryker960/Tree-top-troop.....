@@ -42,14 +42,14 @@
     "Straight Pointer","Curved Pointer","Rainbow Pointer","Hidden Pointer","Thick Pointer","Thin Pointer",
     "RGB Border","RGB Text","RGB Buttons","Outline Text","Bold Text",
     "Notifications On","Notifications Off","Sound Effects On","Sound Effects Off",
-    "Disable All Mods","Random Color","Custom Color","RGB Monke","Rainbow Fur","Golden Monke","Ghost Monke","Wireframe Monke","Big Monke","Small Monke","Normal Size","Restore Fur Color","Platforms","Invis Platforms","Ghost Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms","Teleport Gun","Mosa Speed","Comp Speed","Mega Speed","Slow Motion","Wrist Menu","Hand Menu","Search Bar","Move Menu","Resize Menu","Lock Menu","Unlock Menu","Pin Menu","Unpin Menu","Custom Font","Minecraft Click","Mechanical Click","Bubble Click","Silent Click","Reverse Gravity","Heavy Monke","Feather Monke","Wireframe World"
+    "Disable All Mods","Random Color","Custom Color","RGB Monke","Rainbow Fur","Golden Monke","Ghost Monke","Wireframe Monke","Big Monke","Small Monke","Normal Size","Restore Fur Color","Platforms","Invis Platforms","Ghost Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms","Teleport Gun","Mosa Speed","Comp Speed","Mega Speed","Slow Motion","Wrist Menu","Hand Menu","Search Bar","Move Menu","Resize Menu","Lock Menu","Unlock Menu","Pin Menu","Unpin Menu","Custom Font","Minecraft Click","Mechanical Click","Bubble Click","Silent Click","Reverse Gravity","Heavy Monke","Feather Monke","Wireframe World","Night Vision","Thermal Vision","TTS","Blood Theme","HUD Mode","Desktop GUI"
   ]);
   const themes = {
     "Dark Theme":["#081018","#65d98b"],"Light Theme":["#eaf2f7","#246b49"],
     "RGB Theme":["#101020","#e05cff"],"Transparent Theme":["rgba(8,16,24,.55)","#65d98b"],
     "Vaporwave Theme":["#21103b","#ff70d2"],"Gold Theme":["#211a08","#ffd36a"],
     "Ocean Theme":["#061c2a","#55d8e8"],"Matrix Theme":["#020d06","#3cff72"],
-    "Galaxy Theme":["#100d28","#b9a0ff"],"Neon Theme":["#080d20","#00eaff"]
+    "Galaxy Theme":["#100d28","#b9a0ff"],"Neon Theme":["#080d20","#00eaff"],"Blood Theme":["#210609","#ff405d"]
   };
   let menuTheme=["rgba(8,16,24,.96)","#65d98b"], menuScale=1, menuLocked=false, menuPinned=false;
   let weatherGroup=null, weatherType="", worldMode="day", cameraMode="default";
@@ -102,7 +102,7 @@
     else{worldWireframeOriginals.forEach(x=>{x.mat.wireframe=x.value;x.mat.needsUpdate=true;});worldWireframeOriginals=[];worldWireframe=false;}
   }
   function restoreAvatarAppearance(){avatarOriginals.forEach(x=>{if(x.color&&x.m.color)x.m.color.copy(x.color);x.m.transparent=x.transparent;x.m.opacity=x.opacity;x.m.wireframe=x.wireframe;x.m.depthWrite=x.depthWrite;x.m.needsUpdate=true;});avatarWireframe=false;avatarGhost=false;avatarColorMode="original";avatarScale=1;if(avatar)avatar.scale.setScalar(.13);}
-  function disableAllLocal(){Object.keys(active).forEach(k=>active[k]=false);["Platforms","Invis Platforms","Ghost Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms"].forEach(k=>setLocalModPlatform(k,false));restoreAvatarAppearance();POW.fly=POW.speed=POW.moon=POW.night=false;setGravity(9.8);setSpeed(1);camera.fov=baseFov;camera.updateProjectionMatrix();renderer.setPixelRatio(originalPixelRatio);makeWeather("clear");scene.background=originalBackground&&originalBackground.clone?originalBackground.clone():originalBackground;if(scene.fog&&fogOld){scene.fog.near=fogOld.near;scene.fog.far=fogOld.far;scene.fog.color.copy(fogOld.color);}scene.traverse(o=>{if(o.isPoints)o.visible=true;});if(fullbrightOld){hemi.intensity=fullbrightOld.h;sun.intensity=fullbrightOld.s;fullbrightOld=null;}setWorldWireframe(false);if(shadowsOld!==null){renderer.shadowMap.enabled=shadowsOld;shadowsOld=null;}if(pointerLine)pointerLine.visible=false;menuTheme=["rgba(8,16,24,.96)","#65d98b"];menuScale=1;if(panel)panel.scale.setScalar(1);applyPhysics();applyNight();draw();toastSafe("Local mods disabled and settings restored");}
+  function disableAllLocal(){Object.keys(active).forEach(k=>active[k]=false);["Platforms","Invis Platforms","Ghost Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms"].forEach(k=>setLocalModPlatform(k,false));restoreAvatarAppearance();POW.fly=POW.speed=POW.moon=POW.night=false;setGravity(9.8);setSpeed(1);camera.fov=baseFov;camera.updateProjectionMatrix();renderer.setPixelRatio(originalPixelRatio);makeWeather("clear");scene.background=originalBackground&&originalBackground.clone?originalBackground.clone():originalBackground;if(scene.fog&&fogOld){scene.fog.near=fogOld.near;scene.fog.far=fogOld.far;scene.fog.color.copy(fogOld.color);}scene.traverse(o=>{if(o.isPoints)o.visible=true;});if(fullbrightOld){hemi.intensity=fullbrightOld.h;sun.intensity=fullbrightOld.s;fullbrightOld=null;}setWorldWireframe(false);visionMode="";renderer.domElement.style.filter=originalCanvasFilter;if(shadowsOld!==null){renderer.shadowMap.enabled=shadowsOld;shadowsOld=null;}if(pointerLine)pointerLine.visible=false;menuTheme=["rgba(8,16,24,.96)","#65d98b"];menuScale=1;if(panel)panel.scale.setScalar(1);applyPhysics();applyNight();draw();toastSafe("Local mods disabled and settings restored");}
   function updatePointerStyle(){if(!pointerLine||!pointerMaterial)return;pointerLine.visible=visible&&pointerMode!=="hidden";pointerMaterial.color.set(pointerMode==="rainbow"?new T.Color().setHSL((performance.now()%4000)/4000,1,.6):0x65d98b);pointerLine.material.linewidth=active["Thick Pointer"]?4:1;}
   function saveProfile(n){profileStore[n]={active:{...active},theme:[...menuTheme],scale:menuScale};toastSafe(n+" saved for this session");}
   function loadProfile(n){const p=profileStore[n];if(!p){toastSafe("No saved profile in this session");return;}Object.keys(active).forEach(k=>delete active[k]);Object.assign(active,p.active);menuTheme=[...p.theme];menuScale=p.scale;draw();toastSafe(n+" loaded");}
@@ -122,6 +122,8 @@
 
   let notificationsEnabled=true, soundEffectsEnabled=true, menuFont="system-ui", menuClickStyle="";
   let worldWireframe=false, worldWireframeOriginals=[];
+  const originalCanvasFilter=renderer.domElement.style.filter||"";
+  let visionMode="";
   const avatarOriginals=[];
   let avatarScale=1;
   let avatarColorMode="original", avatarWireframe=false, avatarGhost=false;
@@ -175,6 +177,8 @@
       if(n==="Search Bar"){const q=window.prompt("Search mod names or categories:",searchQuery);if(q===null)return;searchQuery=q.trim();page=0;draw();toastSafe(searchQuery?"Showing matches for: "+searchQuery:"Search cleared");return;}
       if(n==="Custom Font"){menuFont=menuFont==="system-ui"?"monospace":"system-ui";active[n]=menuFont==="monospace";draw();return;}
       if(n==="Wireframe World"){worldWireframe=!worldWireframe;setWorldWireframe(worldWireframe);active[n]=worldWireframe;return;}
+      if(n==="Night Vision"||n==="Thermal Vision"){visionMode=visionMode===n?"":n;renderer.domElement.style.filter=visionMode==="Night Vision"?"sepia(1) hue-rotate(55deg) saturate(2.2) brightness(1.12)":visionMode==="Thermal Vision"?"hue-rotate(185deg) saturate(3) contrast(1.25)":originalCanvasFilter;active["Night Vision"]=visionMode==="Night Vision";active["Thermal Vision"]=visionMode==="Thermal Vision";return;}
+      if(n==="TTS"){const text=window.prompt("Text to speak:");if(text&&("speechSynthesis" in window)){window.speechSynthesis.cancel();window.speechSynthesis.speak(new SpeechSynthesisUtterance(text.slice(0,400)));}else if(text)toastSafe("Text-to-speech is not supported in this browser.");return;}
       if(["Reverse Gravity","Heavy Monke","Feather Monke"].includes(n)){const values={"Reverse Gravity":-9.8,"Heavy Monke":19.6,"Feather Monke":4.9};const on=!active[n];["Reverse Gravity","Heavy Monke","Feather Monke"].forEach(k=>active[k]=false);if(on){POW.fly=false;active.Fly=false;setGravity(values[n]);active[n]=true;}else setGravity(9.8);return;}
       if(["Minecraft Click","Mechanical Click","Bubble Click","Silent Click"].includes(n)){menuClickStyle=n==="Silent Click"?"":n;["Minecraft Click","Mechanical Click","Bubble Click","Silent Click"].forEach(k=>active[k]=k===n);return;}
       if(n==="Ping Counter"){toastSafe("Ping is unavailable until online multiplayer is connected.");return;}
@@ -198,10 +202,10 @@
       if(n==="Reset Menu Position"){if(menuGroup){menuGroup.position.set(0,0,0);menuGroup.rotation.set(0,0,0);}return;}
       if(n==="Move Menu"){if(menuLocked||menuPinned){toastSafe("Unlock and unpin the menu before moving it.");return;}if(menuGroup){menuGroup.position.x+=.04;menuGroup.position.y+=.025;}return;}
       if(n==="Resize Menu"){if(menuLocked){toastSafe("Unlock the menu before resizing it.");return;}menuScale=Math.min(1.5,menuScale+.1);if(panel)panel.scale.setScalar(menuScale);return;}
-      if(n==="Left Hand"||n==="Wrist Mode"||n==="Palm Mode"||n==="Wrist Menu"||n==="Hand Menu"){if(leftController&&menuGroup)leftController.add(menuGroup);active[n]=true;return;}
+      if(n==="Left Hand"||n==="Wrist Mode"||n==="Palm Mode"||n==="Wrist Menu"||n==="Hand Menu"){if(leftController&&menuGroup){leftController.add(menuGroup);menuGroup.position.set(0,0,0);menuGroup.rotation.set(0,0,0);menuGroup.scale.setScalar(1);}active[n]=true;return;}
       if(n==="Right Hand"){if(rightController&&menuGroup)rightController.add(menuGroup);active[n]=true;return;}
       if(n==="Floating Mode"){if(menuGroup)rig.add(menuGroup);active[n]=true;return;}
-      if(n==="HUD Mode"||n==="Desktop GUI"){toastSafe("HUD/desktop overlay is not available in this VR panel build.");return;}
+      if(n==="HUD Mode"||n==="Desktop GUI"){if(menuGroup){camera.add(menuGroup);menuGroup.position.set(.48,-.28,-1.05);menuGroup.rotation.set(0,0,0);menuGroup.scale.setScalar(.72);active[n]=true;}return;}
 
       if(n==="Save Profile 1"||n==="Save Profile 2"||n==="Save Profile 3"){saveProfile(n);return;}
       if(n==="Load Profile 1"||n==="Load Profile 2"||n==="Load Profile 3"){loadProfile(n.replace("Load","Save"));return;}
@@ -229,7 +233,7 @@
       return;
     }
     if(n==="FPS Counter"){active[n]=!active[n];toastSafe("FPS counter "+(active[n]?"enabled":"disabled"));draw();return;}
-    if(n==="Reset Settings"){Object.keys(active).forEach(k=>active[k]=false);makeWeather("clear");POW.fly=POW.speed=POW.moon=false;setGravity(9.8);setSpeed(1);["Platforms","Invis Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms"].forEach(k=>setLocalModPlatform(k,false));camera.position.set(0,1.6,0);camera.fov=baseFov;camera.updateProjectionMatrix();renderer.setPixelRatio(originalPixelRatio);scene.background=originalBackground&&originalBackground.clone?originalBackground.clone():originalBackground;if(scene.fog&&fogOld){scene.fog.near=fogOld.near;scene.fog.far=fogOld.far;scene.fog.color.copy(fogOld.color);}scene.traverse(o=>{if(o.isPoints)o.visible=true;});if(fullbrightOld){hemi.intensity=fullbrightOld.h;sun.intensity=fullbrightOld.s;fullbrightOld=null;}setWorldWireframe(false);restoreAvatarAppearance();if(shadowsOld!==null){renderer.shadowMap.enabled=shadowsOld;shadowsOld=null;}applyPhysics();applyNight();draw();toastSafe("Local settings reset");return;}
+    if(n==="Reset Settings"){Object.keys(active).forEach(k=>active[k]=false);makeWeather("clear");POW.fly=POW.speed=POW.moon=false;setGravity(9.8);setSpeed(1);["Platforms","Invis Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms"].forEach(k=>setLocalModPlatform(k,false));camera.position.set(0,1.6,0);camera.fov=baseFov;camera.updateProjectionMatrix();renderer.setPixelRatio(originalPixelRatio);scene.background=originalBackground&&originalBackground.clone?originalBackground.clone():originalBackground;if(scene.fog&&fogOld){scene.fog.near=fogOld.near;scene.fog.far=fogOld.far;scene.fog.color.copy(fogOld.color);}scene.traverse(o=>{if(o.isPoints)o.visible=true;});if(fullbrightOld){hemi.intensity=fullbrightOld.h;sun.intensity=fullbrightOld.s;fullbrightOld=null;}setWorldWireframe(false);visionMode="";renderer.domElement.style.filter=originalCanvasFilter;restoreAvatarAppearance();if(shadowsOld!==null){renderer.shadowMap.enabled=shadowsOld;shadowsOld=null;}applyPhysics();applyNight();draw();toastSafe("Local settings reset");return;}
     if(n==="Fullbright"){
       active[n]=!active[n];
       if(active[n]){fullbrightOld={h:hemi.intensity,s:sun.intensity};hemi.intensity=1.8;sun.intensity=1.4;}
@@ -249,7 +253,7 @@
       Object.keys(active).forEach(k=>active[k]=false);
       POW.fly=POW.speed=POW.moon=false;setSpeed(1);["Platforms","Invis Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms"].forEach(k=>setLocalModPlatform(k,false));applyPhysics();
       camera.fov=baseFov;camera.updateProjectionMatrix();
-      if(fullbrightOld){hemi.intensity=fullbrightOld.h;sun.intensity=fullbrightOld.s;fullbrightOld=null;}setWorldWireframe(false);
+      if(fullbrightOld){hemi.intensity=fullbrightOld.h;sun.intensity=fullbrightOld.s;fullbrightOld=null;}setWorldWireframe(false);visionMode="";renderer.domElement.style.filter=originalCanvasFilter;
       if(shadowsOld!==null){renderer.shadowMap.enabled=shadowsOld;shadowsOld=null;}
       POW.night=false;applyNight();toastSafe("Local mod settings reset");return;
     }
