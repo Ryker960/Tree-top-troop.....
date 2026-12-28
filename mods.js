@@ -9,7 +9,7 @@
 
   const API = window.TTGame;
   if (!API) { console.error('Treetop mod menu: game bridge is missing.'); return; }
-  const {T,renderer,scene,camera,rig,hands,POW,hemi,sun,applyPhysics,applyNight,teleport,toast,setGravity,setSpeed} = API;
+  const {T,renderer,scene,camera,rig,hands,handMat,avatar,POW,hemi,sun,applyPhysics,applyNight,teleport,toast,setGravity,setSpeed} = API;
 
   const groups = [
     ["Gun & Target Variants", `Tag Gun|Untag Gun|Freeze Gun|Unfreeze Gun|Fling Gun|Launch Gun|Slow Gun|Vibrate Gun|Kick Gun|Lag Gun|Crash Gun|Blind Gun|Size Gun|Giant Gun|Tiny Gun|Orbit Gun|Follow Gun|Teleport Gun|Rig Gun|Grab Gun|Explode Gun|Firework Gun|Snowball Gun|Balloon Gun|Rock Gun|Confetti Gun|Lightning Gun|Black Hole Gun|Gravity Gun|Portal Gun|Copy ID Gun|Info Gun|Steal Color Gun|Cosmetic Gun|Mute Gun|Kick All Gun`],
@@ -42,7 +42,7 @@
     "Straight Pointer","Curved Pointer","Rainbow Pointer","Hidden Pointer","Thick Pointer","Thin Pointer",
     "RGB Border","RGB Text","RGB Buttons","Outline Text","Bold Text",
     "Notifications On","Notifications Off","Sound Effects On","Sound Effects Off",
-    "Disable All Mods"
+    "Disable All Mods","Random Color","Custom Color","RGB Monke","Rainbow Fur","Golden Monke","Ghost Monke","Wireframe Monke","Big Monke","Small Monke","Normal Size","Restore Fur Color"
   ]);
   const themes = {
     "Dark Theme":["#081018","#65d98b"],"Light Theme":["#eaf2f7","#246b49"],
@@ -94,7 +94,10 @@
     }catch(e){toastSafe("Audio is unavailable in this browser.");}
   }
   function setTheme(n){if(themes[n])menuTheme=themes[n];else if(n==="Custom RGB")menuTheme=["#081018","#"+Math.floor(Math.random()*0xffffff).toString(16).padStart(6,"0")];draw();}
-  function disableAllLocal(){Object.keys(active).forEach(k=>active[k]=false);POW.fly=POW.speed=POW.moon=false;setGravity(9.8);camera.fov=baseFov;camera.updateProjectionMatrix();makeWeather("clear");if(pointerLine)pointerLine.visible=false;applyPhysics();applyNight();draw();toastSafe("Local mods disabled");}
+  function setAvatarColor(color){avatarMaterials.forEach(m=>{if(m.color)m.color.copy(color);});}
+  function applyAvatarMaterialFlags(){avatarMaterials.forEach(m=>{m.wireframe=avatarWireframe;m.transparent=avatarGhost||avatarOriginals.find(x=>x.m===m)?.transparent;m.opacity=avatarGhost?.38:(avatarOriginals.find(x=>x.m===m)?.opacity??1);m.depthWrite=avatarGhost?false:(avatarOriginals.find(x=>x.m===m)?.depthWrite??true);m.needsUpdate=true;});}
+  function restoreAvatarAppearance(){avatarOriginals.forEach(x=>{if(x.color&&x.m.color)x.m.color.copy(x.color);x.m.transparent=x.transparent;x.m.opacity=x.opacity;x.m.wireframe=x.wireframe;x.m.depthWrite=x.depthWrite;x.m.needsUpdate=true;});avatarWireframe=false;avatarGhost=false;avatarColorMode="original";avatarScale=1;if(avatar)avatar.scale.setScalar(.13);}
+  function disableAllLocal(){Object.keys(active).forEach(k=>active[k]=false);restoreAvatarAppearance();POW.fly=POW.speed=POW.moon=false;setGravity(9.8);camera.fov=baseFov;camera.updateProjectionMatrix();makeWeather("clear");if(pointerLine)pointerLine.visible=false;applyPhysics();applyNight();draw();toastSafe("Local mods disabled");}
   function updatePointerStyle(){if(!pointerLine||!pointerMaterial)return;pointerLine.visible=visible&&pointerMode!=="hidden";pointerMaterial.color.set(pointerMode==="rainbow"?new T.Color().setHSL((performance.now()%4000)/4000,1,.6):0x65d98b);pointerLine.material.linewidth=active["Thick Pointer"]?4:1;}
   function saveProfile(n){profileStore[n]={active:{...active},theme:[...menuTheme],scale:menuScale};toastSafe(n+" saved for this session");}
   function loadProfile(n){const p=profileStore[n];if(!p){toastSafe("No saved profile in this session");return;}Object.keys(active).forEach(k=>delete active[k]);Object.assign(active,p.active);menuTheme=[...p.theme];menuScale=p.scale;draw();toastSafe(n+" loaded");}
@@ -111,6 +114,12 @@
   let fpsFrames = 0, fpsValue = 0, fpsStamp = 0;
 
   let notificationsEnabled=true, soundEffectsEnabled=true;
+  const avatarOriginals=[];
+  let avatarScale=1;
+  let avatarColorMode="original", avatarWireframe=false, avatarGhost=false;
+  let avatarColorPhase=0;
+  const avatarMaterials=[];
+  if(avatar){avatar.traverse(o=>{if(!o.isMesh||!o.material)return;const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(!avatarMaterials.includes(m)){avatarMaterials.push(m);avatarOriginals.push({m,color:m.color&&m.color.clone?m.color.clone():null,transparent:m.transparent,opacity:m.opacity,wireframe:m.wireframe,depthWrite:m.depthWrite});}});});}
   let pointerMode="straight", pointerLength=6, pointerLine=null, pointerMaterial=null;
   let rgbPhase=0;
   function toastSafe(msg){ if(notificationsEnabled && typeof toast==="function") toast(msg); }
@@ -124,6 +133,13 @@
     if(blocked.test(n)){toastSafe(n+" is disabled for shared-room safety.");return;}
     if(!implemented.has(n)&&!safeLocal.has(n)){toastSafe(n+" still needs a game-specific hook.");return;}
     if(safeLocal.has(n)){
+      if(n==="Random Color"||n==="Custom Color"){setAvatarColor(new T.Color(Math.random(),Math.random(),Math.random()));avatarColorMode="custom";active[n]=true;active["RGB Monke"]=false;active["Rainbow Fur"]=false;return;}
+      if(n==="RGB Monke"||n==="Rainbow Fur"){avatarColorMode="rainbow";active[n]=!active[n];active[n==="RGB Monke"?"Rainbow Fur":"RGB Monke"]=false;return;}
+      if(n==="Golden Monke"){setAvatarColor(new T.Color(0xffc928));avatarColorMode="gold";active[n]=true;return;}
+      if(n==="Restore Fur Color"){restoreAvatarAppearance();active[n]=true;return;}
+      if(n==="Ghost Monke"){avatarGhost=!avatarGhost;applyAvatarMaterialFlags();active[n]=avatarGhost;return;}
+      if(n==="Wireframe Monke"){avatarWireframe=!avatarWireframe;applyAvatarMaterialFlags();active[n]=avatarWireframe;return;}
+      if(n==="Big Monke"||n==="Small Monke"||n==="Normal Size"){avatarScale=n==="Big Monke"?1.35:n==="Small Monke"?.72:1;if(avatar)avatar.scale.setScalar(.13*avatarScale);active["Big Monke"]=n==="Big Monke";active["Small Monke"]=n==="Small Monke";active["Normal Size"]=n==="Normal Size";return;}
       if(n==="Soundboard"){active[n]=!active[n];toastSafe("Soundboard "+(active[n]?"enabled":"disabled"));return;}
       if(n==="Sound Effects On"||n==="Sound Effects Off"){soundEffectsEnabled=n==="Sound Effects On";active["Sound Effects On"]=soundEffectsEnabled;active["Sound Effects Off"]=!soundEffectsEnabled;return;}
       if(n==="Notifications On"||n==="Notifications Off"){notificationsEnabled=n==="Notifications On";active["Notifications On"]=notificationsEnabled;active["Notifications Off"]=!notificationsEnabled;return;}
@@ -193,7 +209,7 @@
       return;
     }
     if(n==="FPS Counter"){active[n]=!active[n];toastSafe("FPS counter "+(active[n]?"enabled":"disabled"));draw();return;}
-    if(n==="Reset Settings"){Object.keys(active).forEach(k=>active[k]=false);makeWeather("clear");POW.fly=POW.speed=POW.moon=false;setGravity(9.8);camera.position.set(0,1.6,0);camera.fov=baseFov;camera.updateProjectionMatrix();renderer.setPixelRatio(originalPixelRatio);scene.background=originalBackground&&originalBackground.clone?originalBackground.clone():originalBackground;if(scene.fog&&fogOld){scene.fog.near=fogOld.near;scene.fog.far=fogOld.far;scene.fog.color.copy(fogOld.color);}scene.traverse(o=>{if(o.isPoints)o.visible=true;});if(fullbrightOld){hemi.intensity=fullbrightOld.h;sun.intensity=fullbrightOld.s;fullbrightOld=null;}if(shadowsOld!==null){renderer.shadowMap.enabled=shadowsOld;shadowsOld=null;}applyPhysics();applyNight();draw();toastSafe("Local settings reset");return;}
+    if(n==="Reset Settings"){Object.keys(active).forEach(k=>active[k]=false);makeWeather("clear");POW.fly=POW.speed=POW.moon=false;setGravity(9.8);camera.position.set(0,1.6,0);camera.fov=baseFov;camera.updateProjectionMatrix();renderer.setPixelRatio(originalPixelRatio);scene.background=originalBackground&&originalBackground.clone?originalBackground.clone():originalBackground;if(scene.fog&&fogOld){scene.fog.near=fogOld.near;scene.fog.far=fogOld.far;scene.fog.color.copy(fogOld.color);}scene.traverse(o=>{if(o.isPoints)o.visible=true;});if(fullbrightOld){hemi.intensity=fullbrightOld.h;sun.intensity=fullbrightOld.s;fullbrightOld=null;}restoreAvatarAppearance();if(shadowsOld!==null){renderer.shadowMap.enabled=shadowsOld;shadowsOld=null;}applyPhysics();applyNight();draw();toastSafe("Local settings reset");return;}
     if(n==="Fullbright"){
       active[n]=!active[n];
       if(active[n]){fullbrightOld={h:hemi.intensity,s:sun.intensity};hemi.intensity=1.8;sun.intensity=1.4;}
@@ -300,6 +316,8 @@
   function tick(){
     if(!menuGroup)return;
     updateWeather(.016);
+    if(avatarColorMode==="rainbow"){avatarColorPhase=(avatarColorPhase+.003)%1;setAvatarColor(new T.Color().setHSL(avatarColorPhase,.9,.58));}
+
     if(pointerLine&&rightController){pointerLine.visible=visible&&pointerMode!=="hidden";pointerLine.scale.setScalar(1);if(pointerMaterial){pointerMaterial.color.set(pointerMode==="rainbow"?new T.Color().setHSL((performance.now()%4000)/4000,1,.6):0x65d98b);}if(pointerLine.geometry&&pointerLine.geometry.attributes.position){const p=pointerLine.geometry.attributes.position; p.setXYZ(1,0,0,-pointerLength);p.needsUpdate=true;pointerLine.geometry.computeBoundingSphere();}}
     const now=performance.now();fpsFrames++;
     if(!fpsStamp)fpsStamp=now;
