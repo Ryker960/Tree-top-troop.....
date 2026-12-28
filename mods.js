@@ -42,7 +42,7 @@
     "Straight Pointer","Curved Pointer","Rainbow Pointer","Hidden Pointer","Thick Pointer","Thin Pointer",
     "RGB Border","RGB Text","RGB Buttons","Outline Text","Bold Text",
     "Notifications On","Notifications Off","Sound Effects On","Sound Effects Off",
-    "Disable All Mods","Random Color","Custom Color","RGB Monke","Rainbow Fur","Golden Monke","Ghost Monke","Wireframe Monke","Big Monke","Small Monke","Normal Size","Restore Fur Color","Platforms","Invis Platforms","Ghost Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms","Teleport Gun","Mosa Speed","Comp Speed","Mega Speed","Slow Motion","Wrist Menu","Hand Menu","Search Bar","Move Menu","Resize Menu","Lock Menu","Unlock Menu","Pin Menu","Unpin Menu","Favorites","Open Menu","Close Menu","Toggle Menu","Drop-Down Menu","Checkpoint","Blink","Custom Font","Minecraft Click","Mechanical Click","Bubble Click","Silent Click","Reverse Gravity","Heavy Monke","Feather Monke","Wireframe World","Night Vision","Thermal Vision","TTS","Blood Theme","HUD Mode","Desktop GUI","Map","Day Lobby","Night Lobby","Disco Lobby","FPS Boost","Ghost Shader","Invis Monke","Semi-Invis","Giant Monke","Micro Monke"
+    "Disable All Mods","Random Color","Custom Color","RGB Monke","Rainbow Fur","Golden Monke","Ghost Monke","Wireframe Monke","Big Monke","Small Monke","Normal Size","Restore Fur Color","Platforms","Invis Platforms","Ghost Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms","Teleport Gun","Mosa Speed","Comp Speed","Mega Speed","Slow Motion","Wrist Menu","Hand Menu","Search Bar","Move Menu","Resize Menu","Lock Menu","Unlock Menu","Pin Menu","Unpin Menu","Favorites","Open Menu","Close Menu","Toggle Menu","Drop-Down Menu","Checkpoint","Blink","Custom Font","Minecraft Click","Mechanical Click","Bubble Click","Silent Click","Reverse Gravity","Heavy Monke","Feather Monke","Wireframe World","Night Vision","Thermal Vision","TTS","Blood Theme","HUD Mode","Desktop GUI","Map","Day Lobby","Night Lobby","Disco Lobby","FPS Boost","Ghost Shader","Invis Monke","Semi-Invis","Giant Monke","Micro Monke","Snowball Gun","Balloon Gun","Confetti Gun","Firework Gun"
   ]);
   const themes = {
     "Dark Theme":["#081018","#65d98b"],"Light Theme":["#eaf2f7","#246b49"],
@@ -135,6 +135,43 @@
   if(avatar){avatar.traverse(o=>{if(!o.isMesh||!o.material)return;const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(!avatarMaterials.includes(m)){avatarMaterials.push(m);avatarOriginals.push({m,color:m.color&&m.color.clone?m.color.clone():null,transparent:m.transparent,opacity:m.opacity,wireframe:m.wireframe,depthWrite:m.depthWrite});}});});}
   let pointerMode="straight", pointerLength=6, pointerLine=null, pointerMaterial=null;
   let rgbPhase=0;
+  // Local-only decorative effects. These never send data to or affect other players.
+  const localEffectObjects=[];
+  const localEffectMaterials=[];
+  let localEffectClock=0;
+  function spawnLocalEffect(kind, point){
+    const group=new T.Group();
+    group.position.copy(point);
+    const colors=kind==="Confetti Gun"?[0xff4d6d,0xffd166,0x06d6a0,0x4cc9f0,0xb388ff]:kind==="Firework Gun"?[0xffd166,0xff6b6b,0x7bdff2]:[0xeaf7ff];
+    const count=kind==="Snowball Gun"?1:kind==="Balloon Gun"?1:kind==="Confetti Gun"?18:26;
+    for(let i=0;i<count;i++){
+      const color=colors[i%colors.length];
+      const geometry=kind==="Confetti Gun"?new T.BoxGeometry(.045,.025,.012):new T.SphereGeometry(kind==="Snowball Gun"?.12:kind==="Balloon Gun"?.105:.035,8,6);
+      const material=new T.MeshBasicMaterial({color,transparent:true,opacity:.96});
+      const mesh=new T.Mesh(geometry,material);
+      mesh.position.set((Math.random()-.5)*.18,(Math.random()-.5)*.18,(Math.random()-.5)*.18);
+      if(kind==="Snowball Gun")mesh.scale.setScalar(1);
+      if(kind==="Balloon Gun")mesh.scale.set(1,1.25,1);
+      mesh.userData.velocity=new T.Vector3((Math.random()-.5)*1.8,kind==="Firework Gun"?1.2+Math.random()*2.2:.5+Math.random()*1.4,(Math.random()-.5)*1.8);
+      group.add(mesh);localEffectMaterials.push(material);
+    }
+    scene.add(group);
+    localEffectObjects.push({group,life:kind==="Snowball Gun"?8:kind==="Balloon Gun"?12:2.4,kind});
+    while(localEffectObjects.length>48){const old=localEffectObjects.shift();scene.remove(old.group);old.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
+  }
+  function updateLocalEffects(dt){
+    for(let i=localEffectObjects.length-1;i>=0;i--){
+      const item=localEffectObjects[i];item.life-=dt;
+      item.group.children.forEach(mesh=>{
+        const v=mesh.userData.velocity;
+        if(item.kind==="Balloon Gun")v.y+=dt*.22;else v.y-=dt*(item.kind==="Snowball Gun"?1.5:3.2);
+        mesh.position.addScaledVector(v,dt);
+        if(item.kind==="Firework Gun"||item.kind==="Confetti Gun")mesh.rotation.x+=dt*3,mesh.rotation.y+=dt*2;
+      });
+      if(item.life<=0){scene.remove(item.group);item.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});localEffectObjects.splice(i,1);}
+    }
+  }
+
   function toastSafe(msg){ if(notificationsEnabled && typeof toast==="function") toast(msg); }
   function entryState(e){
     if(blocked.test(e.name)) return "DISABLED";
@@ -147,6 +184,12 @@
     if(!implemented.has(n)&&!safeLocal.has(n)){toastSafe(n+" still needs a game-specific hook.");return;}
     if(safeLocal.has(n)){
       if(n==="Teleport Gun"){active[n]=!active[n];toastSafe("Teleport Gun "+(active[n]?"enabled — aim and press right trigger":"disabled"));return;}
+      if(["Snowball Gun","Balloon Gun","Confetti Gun","Firework Gun"].includes(n)){
+        active[n]=!active[n];
+        ["Snowball Gun","Balloon Gun","Confetti Gun","Firework Gun"].filter(k=>k!==n).forEach(k=>active[k]=false);
+        toastSafe(n+(active[n]?" enabled — point and press right trigger":" disabled"));
+        return;
+      }
       if(n==="Checkpoint"){if(!checkpointPosition){checkpointPosition=rig.position.clone();toastSafe("Checkpoint saved");}else{teleport(checkpointPosition.x,checkpointPosition.y,checkpointPosition.z);toastSafe("Returned to checkpoint");}return;}
       if(n==="Blink"){active[n]=!active[n];toastSafe("Blink "+(active[n]?"enabled — aim and press right trigger":"disabled"));return;}
       if(["Mosa Speed","Comp Speed","Mega Speed","Slow Motion"].includes(n)){const values={"Mosa Speed":1.25,"Comp Speed":1.5,"Mega Speed":2.1,"Slow Motion":.65};setSpeed(values[n]);["Mosa Speed","Comp Speed","Mega Speed","Slow Motion"].forEach(k=>active[k]=k===n);toastSafe(n+" enabled (local movement setting)");return;}
@@ -371,7 +414,7 @@
   const _qMenu=new T.Quaternion();
   function tick(){
     if(!menuGroup)return;
-    updateWeather(.016);if(typeof updateLocalModPlatforms==="function")updateLocalModPlatforms(.016);
+    updateWeather(.016);if(typeof updateLocalModPlatforms==="function")updateLocalModPlatforms(.016);updateLocalEffects(.016);
     if(avatarColorMode==="rainbow"){avatarColorPhase=(avatarColorPhase+.003)%1;setAvatarColor(new T.Color().setHSL(avatarColorPhase,.9,.58));}
 
     if(pointerLine&&rightController){pointerLine.visible=visible&&pointerMode!=="hidden";pointerLine.scale.setScalar(1);if(pointerMaterial){pointerMaterial.color.set(pointerMode==="rainbow"?new T.Color().setHSL((performance.now()%4000)/4000,1,.6):0x65d98b);}if(pointerLine.geometry&&pointerLine.geometry.attributes.position){const p=pointerLine.geometry.attributes.position;for(let i=0;i<p.count;i++){const t=i/(p.count-1);const z=-pointerLength*t;const bend=pointerMode==="curved"?-.55*Math.sin(Math.PI*t):0;p.setXYZ(i,bend,0,z);}p.needsUpdate=true;pointerLine.geometry.computeBoundingSphere();}}
@@ -396,7 +439,12 @@
         if(src.handedness==="right"&&src.gamepad){const b=src.gamepad.buttons||[];trigger=!!(b[0]&&b[0].pressed);grip=!!(b[1]&&b[1].pressed);}
       }
     }
-    if(trigger&&!lastTrigger&&cooldown<=0){if(visible)selectAtRay(grip);else if((active["Teleport Gun"]||active.Blink)&&rightController){rightController.updateMatrixWorld(true);rightController.getWorldPosition(origin);rightController.getWorldQuaternion(_qMenu);direction.set(0,0,-1).applyQuaternion(_qMenu).normalize();raycaster.set(origin,direction);raycaster.far=active.Blink?12:80;const targets=scene.children.filter(o=>o!==rig&&o!==weatherGroup);const hits=raycaster.intersectObjects(targets,true);if(hits.length){const p=hits[0].point;teleport(p.x,Math.max(.1,p.y+.15),p.z);toastSafe(active.Blink?"Blink teleported":"Teleported to target");}else toastSafe("No surface in range");raycaster.far=Infinity;}cooldown=.18;}
+    if(trigger&&!lastTrigger&&cooldown<=0){if(visible)selectAtRay(grip);else if((active["Teleport Gun"]||active.Blink||active["Snowball Gun"]||active["Balloon Gun"]||active["Confetti Gun"]||active["Firework Gun"])&&rightController){rightController.updateMatrixWorld(true);rightController.getWorldPosition(origin);rightController.getWorldQuaternion(_qMenu);direction.set(0,0,-1).applyQuaternion(_qMenu).normalize();raycaster.set(origin,direction);raycaster.far=active.Blink?12:80;const targets=scene.children.filter(o=>o!==rig&&o!==weatherGroup);const hits=raycaster.intersectObjects(targets,true);if(hits.length){
+        const p=hits[0].point;
+        const effectName=["Snowball Gun","Balloon Gun","Confetti Gun","Firework Gun"].find(k=>active[k]);
+        if(effectName){spawnLocalEffect(effectName,p);toastSafe(effectName+" effect spawned locally");}
+        else{teleport(p.x,Math.max(.1,p.y+.15),p.z);toastSafe(active.Blink?"Blink teleported":"Teleported to target");}
+      }else toastSafe("No surface in range");raycaster.far=Infinity;}cooldown=.18;}
     lastTrigger=trigger;
   }
   // Controller side labels can arrive after the page loads, so setup is retried briefly.
