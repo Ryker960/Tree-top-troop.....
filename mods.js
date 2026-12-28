@@ -38,7 +38,11 @@
     "Vaporwave Theme","Gold Theme","Ocean Theme","Matrix Theme","Galaxy Theme","Neon Theme","Custom RGB",
     "Page Next","Page Back","Home Page","Scale Up Menu","Scale Down Menu","Reset Menu Position",
     "Save Profile 1","Save Profile 2","Save Profile 3","Load Profile 1","Load Profile 2","Load Profile 3",
-    "Left Hand","Wrist Mode","Palm Mode","Right Hand","Floating Mode"
+    "Left Hand","Wrist Mode","Palm Mode","Right Hand","Floating Mode",
+    "Straight Pointer","Curved Pointer","Rainbow Pointer","Hidden Pointer","Thick Pointer","Thin Pointer",
+    "RGB Border","RGB Text","RGB Buttons","Outline Text","Bold Text",
+    "Notifications On","Notifications Off","Tooltips On","Tooltips Off","Sound Effects On","Sound Effects Off",
+    "Disable All Mods"
   ]);
   const themes = {
     "Dark Theme":["#081018","#65d98b"],"Light Theme":["#eaf2f7","#246b49"],
@@ -71,6 +75,7 @@
   }
   let uiAudio=null;
   function playSafeTone(name){
+    if(!soundEffectsEnabled)return;
     try{
       uiAudio=uiAudio||new (window.AudioContext||window.webkitAudioContext)();
       if(uiAudio.state==="suspended")uiAudio.resume();
@@ -89,6 +94,8 @@
     }catch(e){toastSafe("Audio is unavailable in this browser.");}
   }
   function setTheme(n){if(themes[n])menuTheme=themes[n];else if(n==="Custom RGB")menuTheme=["#081018","#"+Math.floor(Math.random()*0xffffff).toString(16).padStart(6,"0")];draw();}
+  function disableAllLocal(){Object.keys(active).forEach(k=>active[k]=false);POW.fly=POW.speed=POW.moon=false;setGravity(9.8);camera.fov=baseFov;camera.updateProjectionMatrix();makeWeather("clear");if(pointerLine)pointerLine.visible=false;applyPhysics();applyNight();draw();toastSafe("Local mods disabled");}
+  function updatePointerStyle(){if(!pointerLine||!pointerMaterial)return;pointerLine.visible=visible&&pointerMode!=="hidden";pointerMaterial.color.set(pointerMode==="rainbow"?new T.Color().setHSL((performance.now()%4000)/4000,1,.6):0x65d98b);pointerLine.material.linewidth=active["Thick Pointer"]?4:1;}
   function saveProfile(n){profileStore[n]={active:{...active},theme:[...menuTheme],scale:menuScale};toastSafe(n+" saved for this session");}
   function loadProfile(n){const p=profileStore[n];if(!p){toastSafe("No saved profile in this session");return;}Object.keys(active).forEach(k=>delete active[k]);Object.assign(active,p.active);menuTheme=[...p.theme];menuScale=p.scale;draw();toastSafe(n+" loaded");}
 
@@ -103,7 +110,10 @@
   let shadowsOld = null;
   let fpsFrames = 0, fpsValue = 0, fpsStamp = 0;
 
-  function toastSafe(msg){ if(typeof toast==="function") toast(msg); }
+  let notificationsEnabled=true, tooltipsEnabled=true, soundEffectsEnabled=true;
+  let pointerMode="straight", pointerLength=6, pointerLine=null, pointerMaterial=null;
+  let rgbPhase=0;
+  function toastSafe(msg){ if(notificationsEnabled && typeof toast==="function") toast(msg); }
   function entryState(e){
     if(blocked.test(e.name)) return "DISABLED";
     if(!implemented.has(e.name)&&!safeLocal.has(e.name)) return "HOOK";
@@ -115,6 +125,12 @@
     if(!implemented.has(n)&&!safeLocal.has(n)){toastSafe(n+" still needs a game-specific hook.");return;}
     if(safeLocal.has(n)){
       if(n==="Soundboard"){active[n]=!active[n];toastSafe("Soundboard "+(active[n]?"enabled":"disabled"));return;}
+      if(n==="Sound Effects On"||n==="Sound Effects Off"){soundEffectsEnabled=n==="Sound Effects On";active["Sound Effects On"]=soundEffectsEnabled;active["Sound Effects Off"]=!soundEffectsEnabled;return;}
+      if(n==="Notifications On"||n==="Notifications Off"){notificationsEnabled=n==="Notifications On";active["Notifications On"]=notificationsEnabled;active["Notifications Off"]=!notificationsEnabled;return;}
+      if(n==="Tooltips On"||n==="Tooltips Off"){tooltipsEnabled=n==="Tooltips On";active["Tooltips On"]=tooltipsEnabled;active["Tooltips Off"]=!tooltipsEnabled;return;}
+      if(n==="Disable All Mods"){disableAllLocal();return;}
+      if(["Straight Pointer","Curved Pointer","Rainbow Pointer","Hidden Pointer","Thick Pointer","Thin Pointer"].includes(n)){pointerMode=n.toLowerCase().replace(" pointer","");active[n]=true;["Straight Pointer","Curved Pointer","Rainbow Pointer","Hidden Pointer","Thick Pointer","Thin Pointer"].filter(x=>x!==n).forEach(x=>active[x]=false);updatePointerStyle();return;}
+      if(["RGB Border","RGB Text","RGB Buttons","Outline Text","Bold Text"].includes(n)){active[n]=!active[n];draw();return;}
       if(["Vine Boom","Metal Pipe","Taco Bell","Airhorn","Windows XP Error","Windows XP Shutdown","Bruh","Scream","Police Siren","Fart Reverb","Rizz","Emotional Damage","Among Us","Minecraft Villager","Minecraft Hurt","Roblox Oof","Boing","Cartoon Slip","Bonk","Applause","Cricket Chirp","Sad Trombone","Mario Jump","Sonic Ring","Dial-Up Internet","Samsung Notification","Discord Ping","Discord Join","Discord Leave"].includes(n)){if(!active.Soundboard){toastSafe("Turn on Soundboard first.");return;}playSafeTone(n);return;}
       if(themes[n]){setTheme(n);active[n]=true;Object.keys(themes).filter(k=>k!==n).forEach(k=>active[k]=false);return;}
       if(n==="Custom RGB"){setTheme(n);active[n]=true;return;}
@@ -151,13 +167,12 @@
       if(n==="Right Hand"){if(rightController&&menuGroup)rightController.add(menuGroup);active[n]=true;return;}
       if(n==="Floating Mode"){if(menuGroup)rig.add(menuGroup);active[n]=true;return;}
       if(n==="HUD Mode"||n==="Desktop GUI"){toastSafe("HUD/desktop overlay is not available in this VR panel build.");return;}
-      if(n==="Notifications On"||n==="Notifications Off"||n==="Tooltips On"||n==="Tooltips Off"){active[n]=true;active[n.includes("On")?n.replace("On","Off"):n.replace("Off","On")]=false;return;}
+
       if(n==="Save Profile 1"||n==="Save Profile 2"||n==="Save Profile 3"){saveProfile(n);return;}
       if(n==="Load Profile 1"||n==="Load Profile 2"||n==="Load Profile 3"){loadProfile(n.replace("Load","Save"));return;}
       if(n==="Favorites"||n==="Search Bar"||n==="Wrist Menu"||n==="Hand Menu"||n==="Drop-Down Menu"){toastSafe(n+" is a UI layout option not available in this panel yet.");return;}
-      if(n==="Straight Pointer"||n==="Curved Pointer"||n==="Rainbow Pointer"||n==="Hidden Pointer"||n==="Thick Pointer"||n==="Thin Pointer"){active[n]=!active[n];toastSafe(n+" selected");return;}
-      if(n==="RGB Border"||n==="RGB Text"||n==="RGB Buttons"||n==="Outline Text"||n==="Bold Text"){active[n]=!active[n];draw();return;}
-      if(n==="Notifications On"||n==="Notifications Off"){active[n]=n==="Notifications On";return;}
+
+
       if(n==="First Person Camera"||n==="Third Person Camera"||n==="Orbit Cam"||n==="Front Cam"||n==="Back Cam"||n==="Top Cam"||n==="Shoulder Cam"||n==="Smooth Cam"){cameraMode=n;active[n]=true;toastSafe(n+" selected; XR camera pose remains headset-controlled.");return;}
       active[n]=!active[n];draw();return;
     }
@@ -213,20 +228,20 @@
     const w=canvas.width,h=canvas.height;
     ctx.clearRect(0,0,w,h);
     ctx.fillStyle=menuTheme[0];ctx.fillRect(0,0,w,h);
-    ctx.strokeStyle=menuTheme[1];ctx.lineWidth=8;ctx.strokeRect(8,8,w-16,h-16);
+    ctx.strokeStyle=active["RGB Border"]?"hsl("+(performance.now()/18%360)+",100%,65%)":menuTheme[1];ctx.lineWidth=active["RGB Border"]?12:8;ctx.strokeRect(8,8,w-16,h-16);
     const start=page*pageSize, shown=entries.slice(start,start+pageSize);
     const group=shown[0]?.group||"MOD MENU";
     ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.fillStyle="#ffe08a";ctx.font="bold 40px system-ui";ctx.fillText("TREETOP TROOP",w/2,48);
+    ctx.fillStyle=active["RGB Text"]?"hsl("+(performance.now()/18%360)+",100%,70%)":"#ffe08a";ctx.font=(active["Bold Text"]?"bold ":"")+"40px system-ui";ctx.fillText("TREETOP TROOP",w/2,48);
     ctx.fillStyle="#bce8c7";ctx.font="bold 28px system-ui";ctx.fillText(group,w/2,94);
     ctx.fillStyle="#a9bac5";ctx.font="22px system-ui";ctx.fillText("Y: close  •  Right trigger: select",w/2,130);
     if(active["FPS Counter"]){ctx.fillStyle="#72ff9f";ctx.font="bold 22px system-ui";ctx.fillText("FPS: "+fpsValue,w-88,24);}
     shown.forEach((e,i)=>{
       const y=170+i*91, state=entryState(e), isOn=state==="ON";
-      ctx.fillStyle=isOn?"#155d37":state==="DISABLED"?"#482b31":state==="HOOK"?"#303b46":"#26313b";
+      ctx.fillStyle=active["RGB Buttons"]?"hsl("+(performance.now()/18+i*22%360)+",65%,28%)":(isOn?"#155d37":state==="DISABLED"?"#482b31":state==="HOOK"?"#303b46":"#26313b");
       ctx.fillRect(28,y,w-56,76);
       ctx.strokeStyle=isOn?"#4be28b":"#566675";ctx.lineWidth=2;ctx.strokeRect(28,y,w-56,76);
-      ctx.textAlign="left";ctx.fillStyle="#f3fff5";ctx.font="bold 25px system-ui";
+      ctx.textAlign="left";ctx.fillStyle="#f3fff5";ctx.font=(active["Bold Text"]?"bold ":"")+"25px system-ui";if(active["Outline Text"]){ctx.strokeStyle="#000000";ctx.lineWidth=4;ctx.strokeText(label,48,y+28);}
       let label=e.name;if(label.length>34)label=label.slice(0,32)+"…";
       ctx.fillText(label,48,y+28);
       ctx.textAlign="right";ctx.font="bold 22px system-ui";
@@ -254,6 +269,9 @@
     panel.position.set(.22,.04,-.38);panel.rotation.set(-.18,-.12,0);
     panel.renderOrder=999;
     g.add(panel);leftController.add(g);g.visible=false;menuGroup=g;
+    pointerMaterial=new T.LineBasicMaterial({color:0x65d98b,transparent:true,opacity:.8});
+    const pointerGeo=new T.BufferGeometry().setFromPoints([new T.Vector3(0,0,0),new T.Vector3(0,0,-pointerLength)]);
+    pointerLine=new T.Line(pointerGeo,pointerMaterial);pointerLine.visible=false;rightController.add(pointerLine);
     draw();
   }
   let menuGroup=null;
@@ -283,6 +301,7 @@
   function tick(){
     if(!menuGroup)return;
     updateWeather(.016);
+    if(pointerLine&&rightController){pointerLine.visible=visible&&pointerMode!=="hidden";pointerLine.scale.setScalar(1);if(pointerMaterial){pointerMaterial.color.set(pointerMode==="rainbow"?new T.Color().setHSL((performance.now()%4000)/4000,1,.6):0x65d98b);}if(pointerLine.geometry&&pointerLine.geometry.attributes.position){const p=pointerLine.geometry.attributes.position; p.setXYZ(1,0,0,-pointerLength);p.needsUpdate=true;pointerLine.geometry.computeBoundingSphere();}}
     const now=performance.now();fpsFrames++;
     if(!fpsStamp)fpsStamp=now;
     if(now-fpsStamp>=500){fpsValue=Math.round(fpsFrames*1000/(now-fpsStamp));fpsFrames=0;fpsStamp=now;if(active["FPS Counter"]&&visible)draw();}
@@ -296,7 +315,7 @@
         yPressed=!!((b[5]&&b[5].pressed)||(b[4]&&b[4].pressed));
       }
     }
-    if(yPressed&&!lastToggle&&cooldown<=0){toggleMenu();cooldown=.22;}
+    if(yPressed&&!lastToggle&&cooldown<=0){toggleMenu();if(pointerLine)pointerLine.visible=visible&&pointerMode!=="hidden";cooldown=.22;}
     lastToggle=yPressed;
     let trigger=false;
     if(session){
