@@ -42,7 +42,7 @@
     "Straight Pointer","Curved Pointer","Rainbow Pointer","Hidden Pointer","Thick Pointer","Thin Pointer",
     "RGB Border","RGB Text","RGB Buttons","Outline Text","Bold Text",
     "Notifications On","Notifications Off","Sound Effects On","Sound Effects Off",
-    "Disable All Mods","Random Color","Custom Color","RGB Monke","Rainbow Fur","Golden Monke","Ghost Monke","Wireframe Monke","Big Monke","Small Monke","Normal Size","Restore Fur Color","Platforms","Invis Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms"
+    "Disable All Mods","Random Color","Custom Color","RGB Monke","Rainbow Fur","Golden Monke","Ghost Monke","Wireframe Monke","Big Monke","Small Monke","Normal Size","Restore Fur Color","Platforms","Invis Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms","Teleport Gun"
   ]);
   const themes = {
     "Dark Theme":["#081018","#65d98b"],"Light Theme":["#eaf2f7","#246b49"],
@@ -133,6 +133,7 @@
     if(blocked.test(n)){toastSafe(n+" is disabled for shared-room safety.");return;}
     if(!implemented.has(n)&&!safeLocal.has(n)){toastSafe(n+" still needs a game-specific hook.");return;}
     if(safeLocal.has(n)){
+      if(n==="Teleport Gun"){active[n]=!active[n];toastSafe("Teleport Gun "+(active[n]?"enabled — aim and press right trigger":"disabled"));return;}
       if(["Platforms","Invis Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms"].includes(n)){
         active[n]=!active[n];setLocalModPlatform(n,active[n]);return;
       }
@@ -343,7 +344,7 @@
         if(src.handedness==="right"&&src.gamepad){const b=src.gamepad.buttons||[];trigger=!!(b[0]&&b[0].pressed);}
       }
     }
-    if(trigger&&!lastTrigger&&cooldown<=0){selectAtRay();cooldown=.18;}
+    if(trigger&&!lastTrigger&&cooldown<=0){if(visible)selectAtRay();else if(active["Teleport Gun"]&&rightController){rightController.updateMatrixWorld(true);rightController.getWorldPosition(origin);rightController.getWorldQuaternion(_qMenu);direction.set(0,0,-1).applyQuaternion(_qMenu).normalize();raycaster.set(origin,direction);raycaster.far=80;const targets=scene.children.filter(o=>o!==rig&&o!==weatherGroup);const hits=raycaster.intersectObjects(targets,true);if(hits.length){const p=hits[0].point;teleport(p.x,Math.max(.1,p.y+.15),p.z);toastSafe("Teleported to target");}else toastSafe("No surface in range");raycaster.far=Infinity;}cooldown=.18;}
     lastTrigger=trigger;
   }
   // Controller side labels can arrive after the page loads, so setup is retried briefly.
