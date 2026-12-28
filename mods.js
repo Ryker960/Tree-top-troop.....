@@ -30,11 +30,11 @@
 
   // These entries stay visible but disabled because they target other players,
   // evade moderation, or disrupt shared rooms.
-  const blocked = /^(Crash All|Lag All|Kick All|.*\b(All|Closest)\b.*|Anti-Report|Anti-Moderator|Anti-Ban|Anti-Kick|Anti-Crash|Fake Lag|Spoof Name|Spoof Platform|Disconnect|Force Tag All|Force Untag All|Instant Win|Remove Map|Flood Map|Drain Map|Explode Gun|Crash Gun|Lag Gun|Kick Gun|Mute Gun|Fling Gun|Launch Gun|Freeze Gun|Blind Gun|Steal Color Gun)$/i;
+  const blocked = /^(Loud Mic|Ear-Rape Mic|Crash All|Lag All|Kick All|.*\b(All|Closest)\b.*|Anti-Report|Anti-Moderator|Anti-Ban|Anti-Kick|Anti-Crash|Fake Lag|Spoof Name|Spoof Platform|Disconnect|Force Tag All|Force Untag All|Instant Win|Remove Map|Flood Map|Drain Map|Explode Gun|Crash Gun|Lag Gun|Kick Gun|Mute Gun|Fling Gun|Launch Gun|Freeze Gun|Blind Gun|Steal Color Gun)$/i;
   const implemented = new Set(["Fly","Speed Boost","Moon Jump","0.5x Gravity","0.25x Gravity","0.1x Gravity","2x Gravity","5x Gravity","Day","Night","Fullbright","Teleport to Spawn","Teleport to Top of Stump","Teleport to Secret Tunnel","Teleport to Cosmetic Room","Teleport to Treehouse","Teleport to Forest","FOV Changer","Zoom In","Zoom Out","Reset Cam","Disable Shadows","FPS Counter","Panic Button","Lag Simulation (Local)","Crash Recovery Test (Local)"]);
   const safeLocal = new Set([
     "Sunset","Sunrise","Rain","Snow","Clear Weather","Fog","No Fog","Disco Sky","Galaxy Sky","Void Sky",
-    "Low Graphics","Disable Particles","Dark Theme","Light Theme","RGB Theme","Transparent Theme",
+    "Low Graphics","Disable Particles","Soundboard","Vine Boom","Metal Pipe","Taco Bell","Airhorn","Windows XP Error","Windows XP Shutdown","Bruh","Scream","Police Siren","Fart Reverb","Rizz","Emotional Damage","Among Us","Minecraft Villager","Minecraft Hurt","Roblox Oof","Boing","Cartoon Slip","Bonk","Applause","Cricket Chirp","Sad Trombone","Mario Jump","Sonic Ring","Dial-Up Internet","Samsung Notification","Discord Ping","Discord Join","Discord Leave","Dark Theme","Light Theme","RGB Theme","Transparent Theme",
     "Vaporwave Theme","Gold Theme","Ocean Theme","Matrix Theme","Galaxy Theme","Neon Theme","Custom RGB",
     "Page Next","Page Back","Home Page","Scale Up Menu","Scale Down Menu","Reset Menu Position"
   ]);
@@ -65,6 +65,25 @@
     weatherTick+=dt;
     for(const p of weatherObjects){p.position.y-=dt*(weatherType==="snow"?1.2:4.5);p.position.x+=dt*(weatherType==="snow"?.18:.35);if(p.position.y<0){p.position.y=14+Math.random()*5;p.position.x=(Math.random()-.5)*38;p.position.z=(Math.random()-.5)*38;}}
   }
+  let uiAudio=null;
+  function playSafeTone(name){
+    try{
+      uiAudio=uiAudio||new (window.AudioContext||window.webkitAudioContext)();
+      if(uiAudio.state==="suspended")uiAudio.resume();
+      const presets={
+        "Vine Boom":[95,70],"Metal Pipe":[660,440],"Taco Bell":[520,780],"Airhorn":[440,660],
+        "Windows XP Error":[220,165],"Windows XP Shutdown":[392,262],"Bruh":[180,150],
+        "Scream":[740,620],"Police Siren":[620,740],"Fart Reverb":[110,90],"Rizz":[660,880],
+        "Emotional Damage":[880,330],"Among Us":[440,550],"Minecraft Villager":[520,480],
+        "Minecraft Hurt":[260,190],"Roblox Oof":[330,220],"Boing":[330,660],"Cartoon Slip":[600,300],
+        "Bonk":[220,180],"Applause":[720,800],"Cricket Chirp":[2600,2400],"Sad Trombone":[392,330],
+        "Mario Jump":[520,780],"Sonic Ring":[1040,1560],"Dial-Up Internet":[500,700],
+        "Samsung Notification":[880,1040],"Discord Ping":[740,990],"Discord Join":[660,880],"Discord Leave":[880,440]
+      };
+      const f=presets[name]||[660,880],now=uiAudio.currentTime;
+      f.forEach((hz,i)=>{const o=uiAudio.createOscillator(),g=uiAudio.createGain();o.type="sine";o.frequency.setValueAtTime(hz,now+i*.12);g.gain.setValueAtTime(.0001,now+i*.12);g.gain.exponentialRampToValueAtTime(.045,now+i*.12+.015);g.gain.exponentialRampToValueAtTime(.0001,now+i*.12+.11);o.connect(g);g.connect(uiAudio.destination);o.start(now+i*.12);o.stop(now+i*.12+.13);});
+    }catch(e){toastSafe("Audio is unavailable in this browser.");}
+  }
   function setTheme(n){if(themes[n])menuTheme=themes[n];else if(n==="Custom RGB")menuTheme=["#081018","#"+Math.floor(Math.random()*0xffffff).toString(16).padStart(6,"0")];draw();}
   function saveProfile(n){profileStore[n]={active:{...active},theme:[...menuTheme],scale:menuScale};toastSafe(n+" saved for this session");}
   function loadProfile(n){const p=profileStore[n];if(!p){toastSafe("No saved profile in this session");return;}Object.keys(active).forEach(k=>delete active[k]);Object.assign(active,p.active);menuTheme=[...p.theme];menuScale=p.scale;draw();toastSafe(n+" loaded");}
@@ -91,6 +110,8 @@
     if(blocked.test(n)){toastSafe(n+" is disabled for shared-room safety.");return;}
     if(!implemented.has(n)&&!safeLocal.has(n)){toastSafe(n+" still needs a game-specific hook.");return;}
     if(safeLocal.has(n)){
+      if(n==="Soundboard"){active[n]=!active[n];toastSafe("Soundboard "+(active[n]?"enabled":"disabled"));return;}
+      if(["Vine Boom","Metal Pipe","Taco Bell","Airhorn","Windows XP Error","Windows XP Shutdown","Bruh","Scream","Police Siren","Fart Reverb","Rizz","Emotional Damage","Among Us","Minecraft Villager","Minecraft Hurt","Roblox Oof","Boing","Cartoon Slip","Bonk","Applause","Cricket Chirp","Sad Trombone","Mario Jump","Sonic Ring","Dial-Up Internet","Samsung Notification","Discord Ping","Discord Join","Discord Leave"].includes(n)){if(!active.Soundboard){toastSafe("Turn on Soundboard first.");return;}playSafeTone(n);return;}
       if(themes[n]){setTheme(n);active[n]=true;Object.keys(themes).filter(k=>k!==n).forEach(k=>active[k]=false);return;}
       if(n==="Custom RGB"){setTheme(n);active[n]=true;return;}
       if(["Rain","Snow","Clear Weather"].includes(n)){makeWeather(n==="Rain"?"rain":n==="Snow"?"snow":"clear");active.Rain=n==="Rain";active.Snow=n==="Snow";active["Clear Weather"]=n==="Clear Weather";return;}
