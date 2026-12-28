@@ -42,7 +42,7 @@
     "Straight Pointer","Curved Pointer","Rainbow Pointer","Hidden Pointer","Thick Pointer","Thin Pointer",
     "RGB Border","RGB Text","RGB Buttons","Outline Text","Bold Text",
     "Notifications On","Notifications Off","Sound Effects On","Sound Effects Off",
-    "Disable All Mods","Random Color","Custom Color","RGB Monke","Rainbow Fur","Golden Monke","Ghost Monke","Wireframe Monke","Big Monke","Small Monke","Normal Size","Restore Fur Color","Platforms","Invis Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms","Teleport Gun","Mosa Speed","Comp Speed","Mega Speed","Slow Motion","Wrist Menu","Hand Menu"
+    "Disable All Mods","Random Color","Custom Color","RGB Monke","Rainbow Fur","Golden Monke","Ghost Monke","Wireframe Monke","Big Monke","Small Monke","Normal Size","Restore Fur Color","Platforms","Invis Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms","Teleport Gun","Mosa Speed","Comp Speed","Mega Speed","Slow Motion","Wrist Menu","Hand Menu","Search Bar"
   ]);
   const themes = {
     "Dark Theme":["#081018","#65d98b"],"Light Theme":["#eaf2f7","#246b49"],
@@ -103,6 +103,8 @@
   function loadProfile(n){const p=profileStore[n];if(!p){toastSafe("No saved profile in this session");return;}Object.keys(active).forEach(k=>delete active[k]);Object.assign(active,p.active);menuTheme=[...p.theme];menuScale=p.scale;draw();toastSafe(n+" loaded");}
 
   const active = Object.create(null);
+  let searchQuery="";
+  const filteredEntries=()=>searchQuery?entries.filter(e=>(e.name+" "+e.group).toLowerCase().includes(searchQuery.toLowerCase())):entries;
   const pageSize = 8;
   let page = 0, visible = false, lastToggle = false, lastTrigger = false, keyYDown = false, cooldown = 0;
   let panel, texture, canvas, ctx, leftController, rightController;
@@ -164,6 +166,7 @@
       if(n==="Clear Weather"){makeWeather("clear");}
       if(n==="Low Graphics"){active[n]=!active[n];renderer.setPixelRatio(active[n]?Math.min(devicePixelRatio,1):Math.min(devicePixelRatio,2));return;}
       if(n==="Disable Particles"){active[n]=!active[n];scene.traverse(o=>{if(o.isPoints)o.visible=!active[n];});return;}
+      if(n==="Search Bar"){const q=window.prompt("Search mod names or categories:",searchQuery);if(q===null)return;searchQuery=q.trim();page=0;draw();toastSafe(searchQuery?"Showing matches for: "+searchQuery:"Search cleared");return;}
       if(n==="Ping Counter"){toastSafe("Ping is unavailable until online multiplayer is connected.");return;}
       if(n.startsWith("Teleport to ")){
         const spots={"Teleport to Stump":[0,3,0],"Teleport to City":[30,0,0],"Teleport to Canyons":[-30,0,20],"Teleport to Caves":[-18,0,-24],"Teleport to Mountains":[0,10,-35],"Teleport to Beach":[42,0,18],"Teleport to Clouds":[0,30,-10],"Teleport to Basement":[-36,-3,-18],"Teleport to Attic":[-36,8,-18],"Teleport to Bayou":[25,0,-30],"Teleport to Metropolis":[50,0,-20],"Teleport to Arcade":[-20,0,30],"Teleport to Rotating Map":[0,0,-45],"Teleport to Tutorial":[0,0,24],"Teleport to Mirror":[-8,0,8],"Teleport to Computer":[4,0,24]};
@@ -171,7 +174,7 @@
       }
       if(n==="Disable Wind Barriers"||n==="Disable Slippery Walls"||n==="Disable Water"||n==="Remove Kill Barriers"||n==="Remove Out of Bounds"){toastSafe(n+" requires a map-collider hook; left disabled safely.");return;}
       if(n==="Reverse Gravity"||n==="Bouncy Monke"||n==="Heavy Monke"||n==="Feather Monke"){toastSafe(n+" needs a movement hook; existing locomotion was left unchanged.");return;}
-      if(n==="Page Next"){page=Math.min(Math.ceil(entries.length/pageSize)-1,page+1);draw();return;}
+      if(n==="Page Next"){page=Math.min(Math.ceil(filteredEntries().length/pageSize)-1,page+1);draw();return;}
       if(n==="Page Back"){page=Math.max(0,page-1);draw();return;}
       if(n==="Home Page"){page=0;draw();return;}
       if(n==="Open Menu"){if(!visible)toggleMenu();return;}
@@ -250,7 +253,7 @@
     ctx.clearRect(0,0,w,h);
     ctx.fillStyle=menuTheme[0];ctx.fillRect(0,0,w,h);
     ctx.strokeStyle=active["RGB Border"]?"hsl("+(performance.now()/18%360)+",100%,65%)":menuTheme[1];ctx.lineWidth=active["RGB Border"]?12:8;ctx.strokeRect(8,8,w-16,h-16);
-    const start=page*pageSize, shown=entries.slice(start,start+pageSize);
+    const filtered=filteredEntries();const start=page*pageSize, shown=filtered.slice(start,start+pageSize);
     const group=shown[0]?.group||"MOD MENU";
     ctx.textAlign="center";ctx.textBaseline="middle";
     ctx.fillStyle=active["RGB Text"]?"hsl("+(performance.now()/18%360)+",100%,70%)":"#ffe08a";ctx.font=(active["Bold Text"]?"bold ":"")+"40px system-ui";ctx.fillText("TREETOP TROOP",w/2,48);
@@ -272,7 +275,7 @@
     ctx.fillStyle="#ffe08a";ctx.font="bold 24px system-ui";ctx.textAlign="center";
     ctx.fillText("◀ PREV",150,950);ctx.fillText("NEXT ▶",618,950);
     ctx.fillStyle="#b7c7d0";ctx.font="20px system-ui";
-    ctx.fillText("PAGE "+(page+1)+" / "+Math.max(1,Math.ceil(entries.length/pageSize)),384,950);
+    ctx.fillText("PAGE "+(page+1)+" / "+Math.max(1,Math.ceil(filtered.length/pageSize)),384,950);
     texture.needsUpdate=true;
   }
 
@@ -315,7 +318,7 @@
     }
     const row=Math.floor((y-170)/91);
     if(row<0||row>=pageSize)return;
-    const e=entries[page*pageSize+row];if(!e)return;
+    const filtered=filteredEntries();const e=filtered[page*pageSize+row];if(!e)return;
     applyLocal(e);draw();
   }
   const _qMenu=new T.Quaternion();
