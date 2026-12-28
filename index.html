@@ -1480,9 +1480,6 @@ renderer.setAnimationLoop(()=>{
   try{updateAvatar(dt);}catch(e){if(!window._ae){window._ae=1;status('Avatar error: '+e.message);}}
   secretStep(dt);shopStep(dt);roleStep(dt);powerStep(dt);netStep(dt);ccTick();
   renderer.render(scene,camera);
-  if(window.TTModMenuTick) window.TTModMenuTick();
 });
-// Public bridge for the separate mod-menu script; existing locomotion stays in this file.
-window.TTGame={T,renderer,scene,camera,rig,hands,handMat,avatar,POW,hemi,sun,applyPhysics,applyNight,teleport,setLocalModPlatform,updateLocalModPlatforms,toast,setGravity:(value)=>{GRAV=value;FLY=POW.fly;},setSpeed:(value)=>{SPEEDMUL=value;},NET,MOD};
-</script><script src="mods.js"></script>
+</script>
 </body></html>
