@@ -41,7 +41,7 @@
     "Left Hand","Wrist Mode","Palm Mode","Right Hand","Floating Mode",
     "Straight Pointer","Curved Pointer","Rainbow Pointer","Hidden Pointer","Thick Pointer","Thin Pointer",
     "RGB Border","RGB Text","RGB Buttons","Outline Text","Bold Text",
-    "Notifications On","Notifications Off","Tooltips On","Tooltips Off","Sound Effects On","Sound Effects Off",
+    "Notifications On","Notifications Off","Sound Effects On","Sound Effects Off",
     "Disable All Mods"
   ]);
   const themes = {
@@ -110,7 +110,7 @@
   let shadowsOld = null;
   let fpsFrames = 0, fpsValue = 0, fpsStamp = 0;
 
-  let notificationsEnabled=true, tooltipsEnabled=true, soundEffectsEnabled=true;
+  let notificationsEnabled=true, soundEffectsEnabled=true;
   let pointerMode="straight", pointerLength=6, pointerLine=null, pointerMaterial=null;
   let rgbPhase=0;
   function toastSafe(msg){ if(notificationsEnabled && typeof toast==="function") toast(msg); }
@@ -127,7 +127,6 @@
       if(n==="Soundboard"){active[n]=!active[n];toastSafe("Soundboard "+(active[n]?"enabled":"disabled"));return;}
       if(n==="Sound Effects On"||n==="Sound Effects Off"){soundEffectsEnabled=n==="Sound Effects On";active["Sound Effects On"]=soundEffectsEnabled;active["Sound Effects Off"]=!soundEffectsEnabled;return;}
       if(n==="Notifications On"||n==="Notifications Off"){notificationsEnabled=n==="Notifications On";active["Notifications On"]=notificationsEnabled;active["Notifications Off"]=!notificationsEnabled;return;}
-      if(n==="Tooltips On"||n==="Tooltips Off"){tooltipsEnabled=n==="Tooltips On";active["Tooltips On"]=tooltipsEnabled;active["Tooltips Off"]=!tooltipsEnabled;return;}
       if(n==="Disable All Mods"){disableAllLocal();return;}
       if(["Straight Pointer","Curved Pointer","Rainbow Pointer","Hidden Pointer","Thick Pointer","Thin Pointer"].includes(n)){pointerMode=n.toLowerCase().replace(" pointer","");active[n]=true;["Straight Pointer","Curved Pointer","Rainbow Pointer","Hidden Pointer","Thick Pointer","Thin Pointer"].filter(x=>x!==n).forEach(x=>active[x]=false);updatePointerStyle();return;}
       if(["RGB Border","RGB Text","RGB Buttons","Outline Text","Bold Text"].includes(n)){active[n]=!active[n];draw();return;}
