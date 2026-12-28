@@ -36,7 +36,9 @@
     "Sunset","Sunrise","Rain","Snow","Clear Weather","Fog","No Fog","Disco Sky","Galaxy Sky","Void Sky",
     "Low Graphics","Disable Particles","Soundboard","Vine Boom","Metal Pipe","Taco Bell","Airhorn","Windows XP Error","Windows XP Shutdown","Bruh","Scream","Police Siren","Fart Reverb","Rizz","Emotional Damage","Among Us","Minecraft Villager","Minecraft Hurt","Roblox Oof","Boing","Cartoon Slip","Bonk","Applause","Cricket Chirp","Sad Trombone","Mario Jump","Sonic Ring","Dial-Up Internet","Samsung Notification","Discord Ping","Discord Join","Discord Leave","Dark Theme","Light Theme","RGB Theme","Transparent Theme",
     "Vaporwave Theme","Gold Theme","Ocean Theme","Matrix Theme","Galaxy Theme","Neon Theme","Custom RGB",
-    "Page Next","Page Back","Home Page","Scale Up Menu","Scale Down Menu","Reset Menu Position"
+    "Page Next","Page Back","Home Page","Scale Up Menu","Scale Down Menu","Reset Menu Position",
+    "Save Profile 1","Save Profile 2","Save Profile 3","Load Profile 1","Load Profile 2","Load Profile 3",
+    "Left Hand","Wrist Mode","Palm Mode","Right Hand","Floating Mode"
   ]);
   const themes = {
     "Dark Theme":["#081018","#65d98b"],"Light Theme":["#eaf2f7","#246b49"],
@@ -48,10 +50,12 @@
   let menuTheme=["rgba(8,16,24,.96)","#65d98b"], menuScale=1, menuLocked=false, menuPinned=false;
   let weatherGroup=null, weatherType="", worldMode="day", cameraMode="default";
   let weatherTick=0, weatherObjects=[];
-  let fogOld=scene.fog?{near:scene.fog.near,far:scene.fog.far}:null;
+  let fogOld=scene.fog?{near:scene.fog.near,far:scene.fog.far,color:scene.fog.color.clone()}:null;
+  const originalBackground=scene.background&&scene.background.clone?scene.background.clone():scene.background;
+  const originalPixelRatio=renderer.getPixelRatio();
   const profileStore=Object.create(null);
   function makeWeather(type){
-    if(weatherGroup){scene.remove(weatherGroup);weatherObjects.forEach(o=>{o.geometry.dispose();if(o.material)o.material.dispose();});weatherGroup=null;weatherObjects=[];}
+    if(weatherGroup){scene.remove(weatherGroup);if(weatherObjects[0]){weatherObjects[0].geometry.dispose();if(weatherObjects[0].material)weatherObjects[0].material.dispose();}weatherGroup=null;weatherObjects=[];}
     weatherType=type;if(type==="clear")return;
     weatherGroup=new T.Group();
     const count=type==="snow"?100:70;
@@ -175,7 +179,7 @@
       return;
     }
     if(n==="FPS Counter"){active[n]=!active[n];toastSafe("FPS counter "+(active[n]?"enabled":"disabled"));draw();return;}
-    if(n==="Reset Settings"){Object.keys(active).forEach(k=>active[k]=false);makeWeather("clear");POW.fly=POW.speed=POW.moon=false;setGravity(9.8);camera.position.set(0,1.6,0);camera.fov=baseFov;camera.updateProjectionMatrix();applyPhysics();applyNight();return;}
+    if(n==="Reset Settings"){Object.keys(active).forEach(k=>active[k]=false);makeWeather("clear");POW.fly=POW.speed=POW.moon=false;setGravity(9.8);camera.position.set(0,1.6,0);camera.fov=baseFov;camera.updateProjectionMatrix();renderer.setPixelRatio(originalPixelRatio);scene.background=originalBackground&&originalBackground.clone?originalBackground.clone():originalBackground;if(scene.fog&&fogOld){scene.fog.near=fogOld.near;scene.fog.far=fogOld.far;scene.fog.color.copy(fogOld.color);}scene.traverse(o=>{if(o.isPoints)o.visible=true;});if(fullbrightOld){hemi.intensity=fullbrightOld.h;sun.intensity=fullbrightOld.s;fullbrightOld=null;}if(shadowsOld!==null){renderer.shadowMap.enabled=shadowsOld;shadowsOld=null;}applyPhysics();applyNight();draw();toastSafe("Local settings reset");return;}
     if(n==="Fullbright"){
       active[n]=!active[n];
       if(active[n]){fullbrightOld={h:hemi.intensity,s:sun.intensity};hemi.intensity=1.8;sun.intensity=1.4;}
