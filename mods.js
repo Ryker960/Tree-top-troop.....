@@ -368,7 +368,8 @@
     ctx.textAlign="center";ctx.textBaseline="middle";
     ctx.fillStyle=active["RGB Text"]?"hsl("+(performance.now()/18%360)+",100%,70%)":"#ffe08a";ctx.font=(active["Bold Text"]?"bold ":"")+"40px system-ui";ctx.fillText("TREETOP TROOP",w/2,48);
     ctx.fillStyle="#bce8c7";ctx.font="bold 28px "+menuFont;ctx.fillText(group,w/2,94);
-    ctx.fillStyle="#a9bac5";ctx.font="22px "+menuFont;ctx.fillText(activeCategory?"BACK: bottom centre  •  Right trigger: select":"Choose a section  •  Right trigger: open",w/2,130);
+    ctx.fillStyle="#a9bac5";ctx.font="22px "+menuFont;ctx.fillText(activeCategory?"Use the page buttons below to browse more mods":"Choose a section  •  Right trigger: open",w/2,130);
+    if(activeCategory){ctx.fillStyle="#17452d";ctx.fillRect(24,108,210,44);ctx.strokeStyle=menuTheme[1];ctx.lineWidth=2;ctx.strokeRect(24,108,210,44);ctx.fillStyle="#ffe08a";ctx.font="bold 19px "+menuFont;ctx.fillText("← CATEGORIES",129,130);}
     if(active["FPS Counter"]){ctx.fillStyle="#72ff9f";ctx.font="bold 22px "+menuFont;ctx.fillText("FPS: "+fpsValue,w-88,24);}
     if(!shown.length){ctx.fillStyle="#c2cbd2";ctx.font="24px "+menuFont;ctx.textAlign="center";ctx.fillText(favoritesOnly?"No favorites yet. Hold right grip + trigger on a mod.":"No matching mods.",w/2,500);}
     shown.forEach((e,i)=>{
@@ -384,7 +385,7 @@
       ctx.fillText(state,w-48,y+43);
     });
     ctx.fillStyle="#ffe08a";ctx.font="bold 24px "+menuFont;ctx.textAlign="center";
-    ctx.fillText("◀ PREV",150,950);ctx.fillText(activeCategory?"BACK":"NEXT ▶",618,950);
+    ctx.fillText("◀ PREV",150,950);ctx.fillText("NEXT ▶",618,950);
     ctx.fillStyle="#b7c7d0";ctx.font="20px "+menuFont;
     ctx.fillText("PAGE "+(page+1)+" / "+Math.max(1,Math.ceil(filtered.length/pageSize)),384,950);
     texture.needsUpdate=true;
@@ -428,12 +429,12 @@
     const uv=hits[0].uv;
     const x=uv.x*canvas.width,y=(1-uv.y)*canvas.height;
     if(mapMode){if(y>900){mapMode=false;draw();}return;}
+    if(activeCategory&&y>=108&&y<=155&&x<=250){activeCategory=null;page=0;searchQuery="";favoritesOnly=false;draw();return;}
     if(y>900){
+      const filtered=activeCategory?filteredEntries():categoryNames.map(name=>({name,group:"CATEGORY"}));
+      const lastPage=Math.max(0,Math.ceil(filtered.length/pageSize)-1);
       if(x<canvas.width*.34)page=Math.max(0,page-1);
-      else if(x>canvas.width*.66){
-        if(activeCategory){activeCategory=null;page=0;searchQuery="";favoritesOnly=false;}
-        else page=Math.min(Math.ceil(categoryNames.length/pageSize)-1,page+1);
-      }
+      else if(x>canvas.width*.66)page=Math.min(lastPage,page+1);
       draw();return;
     }
     const row=Math.floor((y-170)/91);
