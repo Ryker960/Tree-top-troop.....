@@ -42,7 +42,7 @@
     "Straight Pointer","Curved Pointer","Rainbow Pointer","Hidden Pointer","Thick Pointer","Thin Pointer",
     "RGB Border","RGB Text","RGB Buttons","Outline Text","Bold Text",
     "Notifications On","Notifications Off","Sound Effects On","Sound Effects Off",
-    "Disable All Mods","Random Color","Custom Color","RGB Monke","Rainbow Fur","Golden Monke","Ghost Monke","Wireframe Monke","Big Monke","Small Monke","Normal Size","Restore Fur Color","Platforms","Invis Platforms","Ghost Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms","Teleport Gun","Mosa Speed","Comp Speed","Mega Speed","Slow Motion","Wrist Menu","Hand Menu","Search Bar","Move Menu","Resize Menu","Lock Menu","Unlock Menu","Pin Menu","Unpin Menu","Favorites","Open Menu","Close Menu","Toggle Menu","Drop-Down Menu","Custom Font","Minecraft Click","Mechanical Click","Bubble Click","Silent Click","Reverse Gravity","Heavy Monke","Feather Monke","Wireframe World","Night Vision","Thermal Vision","TTS","Blood Theme","HUD Mode","Desktop GUI","Map","Day Lobby","Night Lobby","Disco Lobby","FPS Boost","Ghost Shader","Invis Monke","Semi-Invis","Giant Monke","Micro Monke"
+    "Disable All Mods","Random Color","Custom Color","RGB Monke","Rainbow Fur","Golden Monke","Ghost Monke","Wireframe Monke","Big Monke","Small Monke","Normal Size","Restore Fur Color","Platforms","Invis Platforms","Ghost Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms","Teleport Gun","Mosa Speed","Comp Speed","Mega Speed","Slow Motion","Wrist Menu","Hand Menu","Search Bar","Move Menu","Resize Menu","Lock Menu","Unlock Menu","Pin Menu","Unpin Menu","Favorites","Open Menu","Close Menu","Toggle Menu","Drop-Down Menu","Checkpoint","Blink","Custom Font","Minecraft Click","Mechanical Click","Bubble Click","Silent Click","Reverse Gravity","Heavy Monke","Feather Monke","Wireframe World","Night Vision","Thermal Vision","TTS","Blood Theme","HUD Mode","Desktop GUI","Map","Day Lobby","Night Lobby","Disco Lobby","FPS Boost","Ghost Shader","Invis Monke","Semi-Invis","Giant Monke","Micro Monke"
   ]);
   const themes = {
     "Dark Theme":["#081018","#65d98b"],"Light Theme":["#eaf2f7","#246b49"],
@@ -124,6 +124,7 @@
   let notificationsEnabled=true, soundEffectsEnabled=true, menuFont="system-ui", menuClickStyle="";
   let worldWireframe=false, worldWireframeOriginals=[];
   let mapMode=false, lobbyMode="day";
+  let checkpointPosition=null;
   const originalCanvasFilter=renderer.domElement.style.filter||"";
   let visionMode="";
   const avatarOriginals=[];
@@ -146,6 +147,8 @@
     if(!implemented.has(n)&&!safeLocal.has(n)){toastSafe(n+" still needs a game-specific hook.");return;}
     if(safeLocal.has(n)){
       if(n==="Teleport Gun"){active[n]=!active[n];toastSafe("Teleport Gun "+(active[n]?"enabled — aim and press right trigger":"disabled"));return;}
+      if(n==="Checkpoint"){if(!checkpointPosition){checkpointPosition=rig.position.clone();toastSafe("Checkpoint saved");}else{teleport(checkpointPosition.x,checkpointPosition.y,checkpointPosition.z);toastSafe("Returned to checkpoint");}return;}
+      if(n==="Blink"){active[n]=!active[n];toastSafe("Blink "+(active[n]?"enabled — aim and press right trigger":"disabled"));return;}
       if(["Mosa Speed","Comp Speed","Mega Speed","Slow Motion"].includes(n)){const values={"Mosa Speed":1.25,"Comp Speed":1.5,"Mega Speed":2.1,"Slow Motion":.65};setSpeed(values[n]);["Mosa Speed","Comp Speed","Mega Speed","Slow Motion"].forEach(k=>active[k]=k===n);toastSafe(n+" enabled (local movement setting)");return;}
       if(["Platforms","Invis Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms"].includes(n)){
         active[n]=!active[n];setLocalModPlatform(n,active[n]);return;
@@ -393,7 +396,7 @@
         if(src.handedness==="right"&&src.gamepad){const b=src.gamepad.buttons||[];trigger=!!(b[0]&&b[0].pressed);grip=!!(b[1]&&b[1].pressed);}
       }
     }
-    if(trigger&&!lastTrigger&&cooldown<=0){if(visible)selectAtRay(grip);else if(active["Teleport Gun"]&&rightController){rightController.updateMatrixWorld(true);rightController.getWorldPosition(origin);rightController.getWorldQuaternion(_qMenu);direction.set(0,0,-1).applyQuaternion(_qMenu).normalize();raycaster.set(origin,direction);raycaster.far=80;const targets=scene.children.filter(o=>o!==rig&&o!==weatherGroup);const hits=raycaster.intersectObjects(targets,true);if(hits.length){const p=hits[0].point;teleport(p.x,Math.max(.1,p.y+.15),p.z);toastSafe("Teleported to target");}else toastSafe("No surface in range");raycaster.far=Infinity;}cooldown=.18;}
+    if(trigger&&!lastTrigger&&cooldown<=0){if(visible)selectAtRay(grip);else if((active["Teleport Gun"]||active.Blink)&&rightController){rightController.updateMatrixWorld(true);rightController.getWorldPosition(origin);rightController.getWorldQuaternion(_qMenu);direction.set(0,0,-1).applyQuaternion(_qMenu).normalize();raycaster.set(origin,direction);raycaster.far=active.Blink?12:80;const targets=scene.children.filter(o=>o!==rig&&o!==weatherGroup);const hits=raycaster.intersectObjects(targets,true);if(hits.length){const p=hits[0].point;teleport(p.x,Math.max(.1,p.y+.15),p.z);toastSafe(active.Blink?"Blink teleported":"Teleported to target");}else toastSafe("No surface in range");raycaster.far=Infinity;}cooldown=.18;}
     lastTrigger=trigger;
   }
   // Controller side labels can arrive after the page loads, so setup is retried briefly.
