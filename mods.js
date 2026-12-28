@@ -42,7 +42,7 @@
     "Straight Pointer","Curved Pointer","Rainbow Pointer","Hidden Pointer","Thick Pointer","Thin Pointer",
     "RGB Border","RGB Text","RGB Buttons","Outline Text","Bold Text",
     "Notifications On","Notifications Off","Sound Effects On","Sound Effects Off",
-    "Disable All Mods","Random Color","Custom Color","RGB Monke","Rainbow Fur","Golden Monke","Ghost Monke","Wireframe Monke","Big Monke","Small Monke","Normal Size","Restore Fur Color","Platforms","Invis Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms","Teleport Gun"
+    "Disable All Mods","Random Color","Custom Color","RGB Monke","Rainbow Fur","Golden Monke","Ghost Monke","Wireframe Monke","Big Monke","Small Monke","Normal Size","Restore Fur Color","Platforms","Invis Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms","Teleport Gun","Mosa Speed","Comp Speed","Mega Speed","Slow Motion","Wrist Menu","Hand Menu","Favorites"
   ]);
   const themes = {
     "Dark Theme":["#081018","#65d98b"],"Light Theme":["#eaf2f7","#246b49"],
@@ -134,10 +134,11 @@
     if(!implemented.has(n)&&!safeLocal.has(n)){toastSafe(n+" still needs a game-specific hook.");return;}
     if(safeLocal.has(n)){
       if(n==="Teleport Gun"){active[n]=!active[n];toastSafe("Teleport Gun "+(active[n]?"enabled — aim and press right trigger":"disabled"));return;}
+      if(["Mosa Speed","Comp Speed","Mega Speed","Slow Motion"].includes(n)){const values={"Mosa Speed":1.25,"Comp Speed":1.5,"Mega Speed":2.1,"Slow Motion":.65};setSpeed(values[n]);["Mosa Speed","Comp Speed","Mega Speed","Slow Motion"].forEach(k=>active[k]=k===n);toastSafe(n+" enabled (local movement setting)");return;}
       if(["Platforms","Invis Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms"].includes(n)){
         active[n]=!active[n];setLocalModPlatform(n,active[n]);return;
       }
-      if(n==="Random Color"||n==="Custom Color"){setAvatarColor(new T.Color(Math.random(),Math.random(),Math.random()));avatarColorMode="custom";active[n]=true;active["RGB Monke"]=false;active["Rainbow Fur"]=false;return;}
+      if(n==="Random Color"||n==="Custom Color"){let color;if(n==="Custom Color"){const value=window.prompt("Enter a fur color as a hex value (example: #33aa77):","#33aa77");if(!value)return;try{color=new T.Color(value);}catch(e){toastSafe("That color value was not valid.");return;}}else color=new T.Color(Math.random(),Math.random(),Math.random());setAvatarColor(color);avatarColorMode="custom";active[n]=true;active["RGB Monke"]=false;active["Rainbow Fur"]=false;return;}
       if(n==="RGB Monke"||n==="Rainbow Fur"){avatarColorMode="rainbow";active[n]=!active[n];active[n==="RGB Monke"?"Rainbow Fur":"RGB Monke"]=false;return;}
       if(n==="Golden Monke"){setAvatarColor(new T.Color(0xffc928));avatarColorMode="gold";active[n]=true;return;}
       if(n==="Restore Fur Color"){restoreAvatarAppearance();active[n]=true;return;}
@@ -173,7 +174,8 @@
       if(n==="Page Next"){page=Math.min(Math.ceil(entries.length/pageSize)-1,page+1);draw();return;}
       if(n==="Page Back"){page=Math.max(0,page-1);draw();return;}
       if(n==="Home Page"){page=0;draw();return;}
-      if(n==="Open Menu"||n==="Toggle Menu"){if(!visible)toggleMenu();return;}
+      if(n==="Open Menu"){if(!visible)toggleMenu();return;}
+      if(n==="Toggle Menu"){toggleMenu();return;}
       if(n==="Close Menu"){if(visible)toggleMenu();return;}
       if(n==="Lock Menu"){menuLocked=true;active[n]=true;return;}
       if(n==="Unlock Menu"){menuLocked=false;active["Lock Menu"]=false;return;}
@@ -182,7 +184,7 @@
       if(n==="Scale Down Menu"){menuScale=Math.max(.6,menuScale-.1);if(panel)panel.scale.setScalar(menuScale);return;}
       if(n==="Reset Menu Position"){if(menuGroup){menuGroup.position.set(0,0,0);menuGroup.rotation.set(0,0,0);}return;}
       if(n==="Move Menu"||n==="Resize Menu"){toastSafe("Use Scale Up/Down or Reset Menu Position.");return;}
-      if(n==="Left Hand"||n==="Wrist Mode"||n==="Palm Mode"){if(leftController&&menuGroup)leftController.add(menuGroup);active[n]=true;return;}
+      if(n==="Left Hand"||n==="Wrist Mode"||n==="Palm Mode"||n==="Wrist Menu"||n==="Hand Menu"){if(leftController&&menuGroup)leftController.add(menuGroup);active[n]=true;return;}
       if(n==="Right Hand"){if(rightController&&menuGroup)rightController.add(menuGroup);active[n]=true;return;}
       if(n==="Floating Mode"){if(menuGroup)rig.add(menuGroup);active[n]=true;return;}
       if(n==="HUD Mode"||n==="Desktop GUI"){toastSafe("HUD/desktop overlay is not available in this VR panel build.");return;}
