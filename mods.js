@@ -7,6 +7,10 @@
   if (window.__TT_MOD_MENU__) return;
   window.__TT_MOD_MENU__ = true;
 
+  const API = window.TTGame;
+  if (!API) { console.error('Treetop mod menu: game bridge is missing.'); return; }
+  const {T,renderer,scene,camera,rig,hands,POW,hemi,sun,applyPhysics,applyNight,teleport,toast} = API;
+
   const groups = [
     ["Gun & Target Variants", `Tag Gun|Untag Gun|Freeze Gun|Unfreeze Gun|Fling Gun|Launch Gun|Slow Gun|Vibrate Gun|Kick Gun|Lag Gun|Crash Gun|Blind Gun|Size Gun|Giant Gun|Tiny Gun|Orbit Gun|Follow Gun|Teleport Gun|Rig Gun|Grab Gun|Explode Gun|Firework Gun|Snowball Gun|Balloon Gun|Rock Gun|Confetti Gun|Lightning Gun|Black Hole Gun|Gravity Gun|Portal Gun|Copy ID Gun|Info Gun|Steal Color Gun|Cosmetic Gun|Mute Gun|Kick All Gun`],
     ["Platforms & Movement", `Platforms|Invis Platforms|Sticky Platforms|Trigger Platforms|Frozone|Ghost Platforms|Rotating Platforms|Giant Platforms|Small Platforms|RGB Platforms|Slingshot Platforms|No-Clip Platforms|Bouncy Platforms|Ice Platforms|Fly|Bark Fly|Noclip Fly|Iron Man|Hand Fly|Trigger Fly|Slingshot Fly|Jet Fly|Bubble Fly|Super Fly|Up & Down Fly|WASD Fly|Speed Boost|Mosa Speed|Comp Speed|Uncapped Speed|Mega Speed|Slow Motion|Slide Control|No Slide Control|Ice Slide|Super Friction|Zero Friction|Wall Walk|Weak Wall Walk|Strong Wall Walk|Spider Walk|Wall Climb|Auto Climb|Magnetic Hands|Checkpoint|Air Jump|Double Jump|Moon Jump|Super Jump|Dash|Blink|Grappling Hook|Zipline|Long Arms|Steam Long Arms|Short Arms|Custom Long Arms|Flip Arms|Car Monke|Spider-Man|Rocket Hands`],
@@ -113,8 +117,9 @@
   }
 
   function setup(){
-    const left=hands.find(h=>h.side==="left")||hands[0];
-    const right=hands.find(h=>h.side==="right")||hands[1];
+    // Three.js XR controller 0 is left and 1 is right in this game.
+    const left=hands[0];
+    const right=hands[1];
     leftController=left&&left.c;rightController=right&&right.c;
     if(!leftController||!rightController)return;
     const g=new T.Group();
@@ -177,7 +182,7 @@
   // Controller side labels can arrive after the page loads, so setup is retried briefly.
   let ready=false;
   function ensureSetup(){if(ready)return; if(hands.some(h=>h.side==="left")&&hands.some(h=>h.side==="right")){setup();ready=!!menuGroup;}}
-  scene.onBeforeRender=function(){if(!ready)ensureSetup();if(ready)tick();};
+  window.TTModMenuTick=function(){if(!ready)ensureSetup();if(ready)tick();};
   addEventListener("keydown",e=>{if(e.code==="KeyY"&&!e.repeat){keyYDown=true;if(!ready)ensureSetup();}});
   addEventListener("keyup",e=>{if(e.code==="KeyY"){keyYDown=false;lastToggle=false;}});
 })();
