@@ -110,7 +110,26 @@
   const active = Object.create(null);
   let searchQuery="", favoritesOnly=false;
   const favoriteNames=new Set();
-  const filteredEntries=()=>entries.filter(e=>(!searchQuery||(e.name+" "+e.group).toLowerCase().includes(searchQuery.toLowerCase()))&&(!favoritesOnly||favoriteNames.has(e.name)));
+  // Category-first navigation keeps the controller menu easy to browse.
+  const categoryNames=["Movement & Teleport","Player Appearance","World Environment","Local Features","Effect Guns","Soundboard","Menu & UI","Other Mods"];
+  let activeCategory=null;
+  const appearanceNames=new Set(["Ghost Monke","Invis Monke","Semi-Invis","Headless","Upside Down Head","Backwards Head","T-Pose","Floppy Arms","Long Neck","Big Monke","Small Monke","Giant Monke","Micro Monke","Flat Monke","Stretch Monke","RGB Monke","Rainbow Fur","Strobe Color","Random Color","Custom Color","Golden Monke","Ghost Shader","Wireframe Monke","Cosmetx","Remove Cosmetics","Random Cosmetics"]);
+  const environmentNames=new Set(["Day","Night","Sunset","Sunrise","Rain","Snow","Clear Weather","Fog","No Fog","Fullbright","Disco Sky","Galaxy Sky","Void Sky","Day Lobby","Night Lobby","Disco Lobby","Wireframe World","Night Vision","Thermal Vision","Map"]);
+  const soundNames=new Set(["Soundboard","TTS","Voice Pitch Changer","Echo Mic","Robot Voice","Vine Boom","Metal Pipe","Taco Bell","Airhorn","Windows XP Error","Windows XP Shutdown","Bruh","Scream","Police Siren","Fart Reverb","Rizz","Emotional Damage","Among Us","Minecraft Villager","Minecraft Hurt","Roblox Oof","Boing","Cartoon Slip","Bonk","Applause","Cricket Chirp","Sad Trombone","FNAF Jumpscare","Mario Jump","Sonic Ring","Dial-Up Internet","Samsung Notification","Discord Ping","Discord Join","Discord Leave","Bass Boost","Chipmunk Voice","Deep Voice","Loopback"]);
+  const effectGunNames=new Set(["Snowball Gun","Balloon Gun","Confetti Gun","Firework Gun"]);
+  const localNames=new Set(["FPS Boost","Low Graphics","Disable Shadows","Disable Particles","FPS Counter","Lag Simulation (Local)","Crash Recovery Test (Local)","Checkpoint","Favorites","Search Bar"]);
+  function categoryFor(e){
+    const n=e.name;
+    if(effectGunNames.has(n))return "Effect Guns";
+    if(n.startsWith("Teleport to ")||["Teleport Gun","Blink"].includes(n)||e.group==="Platforms & Movement")return "Movement & Teleport";
+    if(appearanceNames.has(n))return "Player Appearance";
+    if(environmentNames.has(n))return "World Environment";
+    if(soundNames.has(n))return "Soundboard";
+    if(localNames.has(n)||e.group==="Local Testing")return "Local Features";
+    if(e.group==="Soundboard & Menu UI"||n.includes("Menu")||n.includes("Pointer")||n.includes("Theme")||n.includes("Profile")||["Page Next","Page Back","Home Page","Custom Font","RGB Border","RGB Text","RGB Buttons","Outline Text","Bold Text","Notifications On","Notifications Off","Sound Effects On","Sound Effects Off"].includes(n))return "Menu & UI";
+    return "Other Mods";
+  }
+  const filteredEntries=()=>entries.filter(e=>(!activeCategory||categoryFor(e)===activeCategory)&&(!searchQuery||(e.name+" "+e.group).toLowerCase().includes(searchQuery.toLowerCase()))&&(!favoritesOnly||favoriteNames.has(e.name)));
   const pageSize = 8;
   let page = 0, visible = false, lastToggle = false, lastTrigger = false, keyYDown = false, cooldown = 0;
   let panel, texture, canvas, ctx, leftController, rightController;
@@ -340,16 +359,17 @@
     if(mapMode){drawMap();return;}
     ctx.fillStyle=menuTheme[0];ctx.fillRect(0,0,w,h);
     ctx.strokeStyle=active["RGB Border"]?"hsl("+(performance.now()/18%360)+",100%,65%)":menuTheme[1];ctx.lineWidth=active["RGB Border"]?12:8;ctx.strokeRect(8,8,w-16,h-16);
-    const filtered=filteredEntries();const start=page*pageSize, shown=filtered.slice(start,start+pageSize);
-    const group=shown[0]?.group||"MOD MENU";
+    const filtered=activeCategory?filteredEntries():categoryNames.map(name=>({name,group:"CATEGORY"}));
+    const start=page*pageSize, shown=filtered.slice(start,start+pageSize);
+    const group=activeCategory||"CHOOSE A MOD SECTION";
     ctx.textAlign="center";ctx.textBaseline="middle";
     ctx.fillStyle=active["RGB Text"]?"hsl("+(performance.now()/18%360)+",100%,70%)":"#ffe08a";ctx.font=(active["Bold Text"]?"bold ":"")+"40px system-ui";ctx.fillText("TREETOP TROOP",w/2,48);
     ctx.fillStyle="#bce8c7";ctx.font="bold 28px "+menuFont;ctx.fillText(group,w/2,94);
-    ctx.fillStyle="#a9bac5";ctx.font="22px "+menuFont;ctx.fillText("Y: close  •  Right trigger: select",w/2,130);
+    ctx.fillStyle="#a9bac5";ctx.font="22px "+menuFont;ctx.fillText(activeCategory?"BACK: bottom centre  •  Right trigger: select":"Choose a section  •  Right trigger: open",w/2,130);
     if(active["FPS Counter"]){ctx.fillStyle="#72ff9f";ctx.font="bold 22px "+menuFont;ctx.fillText("FPS: "+fpsValue,w-88,24);}
     if(!shown.length){ctx.fillStyle="#c2cbd2";ctx.font="24px "+menuFont;ctx.textAlign="center";ctx.fillText(favoritesOnly?"No favorites yet. Hold right grip + trigger on a mod.":"No matching mods.",w/2,500);}
     shown.forEach((e,i)=>{
-      const y=170+i*91, state=entryState(e), isOn=state==="ON";
+      const y=170+i*91, state=activeCategory?entryState(e):"OPEN", isOn=state==="ON";
       ctx.fillStyle=active["RGB Buttons"]?"hsl("+(performance.now()/18+i*22%360)+",65%,28%)":(isOn?"#155d37":state==="DISABLED"?"#482b31":state==="HOOK"?"#303b46":"#26313b");
       ctx.fillRect(28,y,w-56,76);
       ctx.strokeStyle=isOn?"#4be28b":"#566675";ctx.lineWidth=2;ctx.strokeRect(28,y,w-56,76);
@@ -361,7 +381,7 @@
       ctx.fillText(state,w-48,y+43);
     });
     ctx.fillStyle="#ffe08a";ctx.font="bold 24px "+menuFont;ctx.textAlign="center";
-    ctx.fillText("◀ PREV",150,950);ctx.fillText("NEXT ▶",618,950);
+    ctx.fillText("◀ PREV",150,950);ctx.fillText(activeCategory?"BACK":"NEXT ▶",618,950);
     ctx.fillStyle="#b7c7d0";ctx.font="20px "+menuFont;
     ctx.fillText("PAGE "+(page+1)+" / "+Math.max(1,Math.ceil(filtered.length/pageSize)),384,950);
     texture.needsUpdate=true;
@@ -402,12 +422,17 @@
     if(mapMode){if(y>900){mapMode=false;draw();}return;}
     if(y>900){
       if(x<canvas.width*.34)page=Math.max(0,page-1);
-      else if(x>canvas.width*.66)page=Math.min(Math.ceil(entries.length/pageSize)-1,page+1);
+      else if(x>canvas.width*.66){
+        if(activeCategory){activeCategory=null;page=0;searchQuery="";favoritesOnly=false;}
+        else page=Math.min(Math.ceil(categoryNames.length/pageSize)-1,page+1);
+      }
       draw();return;
     }
     const row=Math.floor((y-170)/91);
     if(row<0||row>=pageSize)return;
-    const filtered=filteredEntries();const e=filtered[page*pageSize+row];if(!e)return;
+    const filtered=activeCategory?filteredEntries():categoryNames.map(name=>({name,group:"CATEGORY"}));
+    const e=filtered[page*pageSize+row];if(!e)return;
+    if(!activeCategory){activeCategory=e.name;page=0;searchQuery="";favoritesOnly=false;draw();return;}
     if(markFavorite){if(favoriteNames.has(e.name)){favoriteNames.delete(e.name);toastSafe("Removed "+e.name+" from favorites");}else{favoriteNames.add(e.name);toastSafe("Added "+e.name+" to favorites");}draw();return;}
     applyLocal(e);if(menuClickStyle)playSafeTone(menuClickStyle);draw();
   }
