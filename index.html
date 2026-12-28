@@ -49,11 +49,18 @@ function setLocalModPlatform(kind,on){
   const p=rig.position.clone();
   const size=kind==="Giant Platforms"?5:kind==="Small Platforms"?.9:2.6;
   const y=p.y-.45;
-  const color=kind==="RGB Platforms"?0x8c52ff:kind==="Invis Platforms"?0x7ac8ff:0x37b96b;
-  const mesh=new T.Mesh(new T.BoxGeometry(size,.22,size),new T.MeshLambertMaterial({color,transparent:kind==="Invis Platforms",opacity:kind==="Invis Platforms"?.12:1}));
+  const color=kind==="RGB Platforms"?0x8c52ff:kind==="Invis Platforms"?0x7ac8ff:kind==="Rotating Platforms"?0xffb347:0x37b96b;
+  const mat=new T.MeshLambertMaterial({color,transparent:kind==="Invis Platforms",opacity:kind==="Invis Platforms"?.12:1});
+  const mesh=new T.Mesh(new T.BoxGeometry(size,.22,size),mat);
   mesh.position.set(p.x,y,p.z);scene.add(mesh);
   const collider={t:"b",x:p.x,y,z:p.z,hx:size/2,hy:.11,hz:size/2,r:0};
-  cols.push(collider);localModPlatforms.set(kind,{mesh,collider});
+  cols.push(collider);localModPlatforms.set(kind,{mesh,collider,spin:kind==="Rotating Platforms"});
+}
+function updateLocalModPlatforms(dt){
+  for(const item of localModPlatforms.values()){
+    if(item.spin){item.mesh.rotation.y+=dt*.8;item.collider.r=item.mesh.rotation.y;}
+    if(item.mesh.material.color&&item.mesh.userData.rgb){item.mesh.material.color.setHSL((performance.now()%5000)/5000,.85,.55);}
+  }
 }
 const mats={};
 const M=c=>mats[c]||(mats[c]=new T.MeshLambertMaterial({color:c}));
@@ -1475,6 +1482,6 @@ renderer.setAnimationLoop(()=>{
   if(window.TTModMenuTick) window.TTModMenuTick();
 });
 // Public bridge for the separate mod-menu script; existing locomotion stays in this file.
-window.TTGame={T,renderer,scene,camera,rig,hands,handMat,avatar,POW,hemi,sun,applyPhysics,applyNight,teleport,setLocalModPlatform,toast,setGravity:(value)=>{GRAV=value;FLY=POW.fly;},setSpeed:(value)=>{SPEEDMUL=value;},NET,MOD};
+window.TTGame={T,renderer,scene,camera,rig,hands,handMat,avatar,POW,hemi,sun,applyPhysics,applyNight,teleport,setLocalModPlatform,updateLocalModPlatforms,toast,setGravity:(value)=>{GRAV=value;FLY=POW.fly;},setSpeed:(value)=>{SPEEDMUL=value;},NET,MOD};
 </script><script src="mods.js"></script>
 </body></html>
