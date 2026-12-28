@@ -42,7 +42,7 @@
     "Straight Pointer","Curved Pointer","Rainbow Pointer","Hidden Pointer","Thick Pointer","Thin Pointer",
     "RGB Border","RGB Text","RGB Buttons","Outline Text","Bold Text",
     "Notifications On","Notifications Off","Sound Effects On","Sound Effects Off",
-    "Disable All Mods","Random Color","Custom Color","RGB Monke","Rainbow Fur","Golden Monke","Ghost Monke","Wireframe Monke","Big Monke","Small Monke","Normal Size","Restore Fur Color","Platforms","Invis Platforms","Ghost Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms","Teleport Gun","Mosa Speed","Comp Speed","Mega Speed","Slow Motion","Wrist Menu","Hand Menu","Search Bar","Move Menu","Resize Menu","Lock Menu","Unlock Menu","Pin Menu","Unpin Menu","Custom Font","Minecraft Click","Mechanical Click","Bubble Click","Silent Click","Reverse Gravity","Heavy Monke","Feather Monke","Wireframe World","Night Vision","Thermal Vision","TTS","Blood Theme","HUD Mode","Desktop GUI"
+    "Disable All Mods","Random Color","Custom Color","RGB Monke","Rainbow Fur","Golden Monke","Ghost Monke","Wireframe Monke","Big Monke","Small Monke","Normal Size","Restore Fur Color","Platforms","Invis Platforms","Ghost Platforms","Giant Platforms","Small Platforms","RGB Platforms","Rotating Platforms","Teleport Gun","Mosa Speed","Comp Speed","Mega Speed","Slow Motion","Wrist Menu","Hand Menu","Search Bar","Move Menu","Resize Menu","Lock Menu","Unlock Menu","Pin Menu","Unpin Menu","Custom Font","Minecraft Click","Mechanical Click","Bubble Click","Silent Click","Reverse Gravity","Heavy Monke","Feather Monke","Wireframe World","Night Vision","Thermal Vision","TTS","Blood Theme","HUD Mode","Desktop GUI","Map","Day Lobby","Night Lobby","Disco Lobby"
   ]);
   const themes = {
     "Dark Theme":["#081018","#65d98b"],"Light Theme":["#eaf2f7","#246b49"],
@@ -122,6 +122,7 @@
 
   let notificationsEnabled=true, soundEffectsEnabled=true, menuFont="system-ui", menuClickStyle="";
   let worldWireframe=false, worldWireframeOriginals=[];
+  let mapMode=false, lobbyMode="day";
   const originalCanvasFilter=renderer.domElement.style.filter||"";
   let visionMode="";
   const avatarOriginals=[];
@@ -177,6 +178,10 @@
       if(n==="Search Bar"){const q=window.prompt("Search mod names or categories:",searchQuery);if(q===null)return;searchQuery=q.trim();page=0;draw();toastSafe(searchQuery?"Showing matches for: "+searchQuery:"Search cleared");return;}
       if(n==="Custom Font"){menuFont=menuFont==="system-ui"?"monospace":"system-ui";active[n]=menuFont==="monospace";draw();return;}
       if(n==="Wireframe World"){worldWireframe=!worldWireframe;setWorldWireframe(worldWireframe);active[n]=worldWireframe;return;}
+      if(n==="Map"){mapMode=!mapMode;draw();return;}
+      if(n==="Day Lobby"){lobbyMode="day";POW.night=false;scene.background=new T.Color(0x9bd7ff);if(scene.fog)scene.fog.color.set(0x9bd7ff);applyNight();active[n]=true;active["Night Lobby"]=false;active["Disco Lobby"]=false;return;}
+      if(n==="Night Lobby"){lobbyMode="night";POW.night=true;applyNight();active[n]=true;active["Day Lobby"]=false;active["Disco Lobby"]=false;return;}
+      if(n==="Disco Lobby"){lobbyMode="disco";POW.night=false;scene.background=new T.Color(0x4b176f);if(scene.fog)scene.fog.color.set(0x4b176f);active[n]=true;active["Day Lobby"]=false;active["Night Lobby"]=false;return;}
       if(n==="Night Vision"||n==="Thermal Vision"){visionMode=visionMode===n?"":n;renderer.domElement.style.filter=visionMode==="Night Vision"?"sepia(1) hue-rotate(55deg) saturate(2.2) brightness(1.12)":visionMode==="Thermal Vision"?"hue-rotate(185deg) saturate(3) contrast(1.25)":originalCanvasFilter;active["Night Vision"]=visionMode==="Night Vision";active["Thermal Vision"]=visionMode==="Thermal Vision";return;}
       if(n==="TTS"){const text=window.prompt("Text to speak:");if(text&&("speechSynthesis" in window)){window.speechSynthesis.cancel();window.speechSynthesis.speak(new SpeechSynthesisUtterance(text.slice(0,400)));}else if(text)toastSafe("Text-to-speech is not supported in this browser.");return;}
       if(["Reverse Gravity","Heavy Monke","Feather Monke"].includes(n)){const values={"Reverse Gravity":-9.8,"Heavy Monke":19.6,"Feather Monke":4.9};const on=!active[n];["Reverse Gravity","Heavy Monke","Feather Monke"].forEach(k=>active[k]=false);if(on){POW.fly=false;active.Fly=false;setGravity(values[n]);active[n]=true;}else setGravity(9.8);return;}
@@ -262,10 +267,27 @@
     active[n]=!active[n];
   }
 
+  function drawMap(){
+    const w=canvas.width,h=canvas.height,cx=w/2,cy=h/2,scale=3.65;
+    ctx.fillStyle="#07130e";ctx.fillRect(0,0,w,h);
+    ctx.strokeStyle="#3e9a5e";ctx.lineWidth=5;ctx.strokeRect(10,10,w-20,h-20);
+    ctx.fillStyle="#e6ffd9";ctx.font="bold 42px "+menuFont;ctx.textAlign="center";ctx.fillText("FOREST MAP",cx,64);
+    ctx.strokeStyle="#477a51";ctx.lineWidth=3;ctx.beginPath();ctx.arc(cx,cy,76*scale,0,Math.PI*2);ctx.stroke();
+    ctx.strokeStyle="#2d6a43";ctx.beginPath();ctx.arc(cx,cy,30*scale,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle="#8b5a35";ctx.beginPath();ctx.arc(cx,cy,18,0,Math.PI*2);ctx.fill();
+    for(let i=0;i<8;i++){const a=i*Math.PI/4+.2,x=cx+Math.cos(a)*30*scale,z=cy+Math.sin(a)*30*scale;ctx.fillStyle="#3fb65b";ctx.beginPath();ctx.arc(x,z,14,0,Math.PI*2);ctx.fill();}
+    const px=cx+rig.position.x*scale,pz=cy+rig.position.z*scale;
+    ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(px,pz,9,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,pz,15,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle="#d5f5de";ctx.font="24px "+menuFont;ctx.fillText("YOU  X:"+rig.position.x.toFixed(1)+"  Z:"+rig.position.z.toFixed(1),cx,900);
+    ctx.fillStyle="#ffe08a";ctx.font="bold 26px "+menuFont;ctx.fillText("BACK TO MOD MENU",cx,965);
+    texture.needsUpdate=true;
+  }
   function draw(){
     if(!ctx)return;
     const w=canvas.width,h=canvas.height;
     ctx.clearRect(0,0,w,h);
+    if(mapMode){drawMap();return;}
     ctx.fillStyle=menuTheme[0];ctx.fillRect(0,0,w,h);
     ctx.strokeStyle=active["RGB Border"]?"hsl("+(performance.now()/18%360)+",100%,65%)":menuTheme[1];ctx.lineWidth=active["RGB Border"]?12:8;ctx.strokeRect(8,8,w-16,h-16);
     const filtered=filteredEntries();const start=page*pageSize, shown=filtered.slice(start,start+pageSize);
@@ -326,6 +348,7 @@
     if(!hits.length)return;
     const uv=hits[0].uv;
     const x=uv.x*canvas.width,y=(1-uv.y)*canvas.height;
+    if(mapMode){if(y>900){mapMode=false;draw();}return;}
     if(y>900){
       if(x<canvas.width*.34)page=Math.max(0,page-1);
       else if(x>canvas.width*.66)page=Math.min(Math.ceil(entries.length/pageSize)-1,page+1);
