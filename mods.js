@@ -113,8 +113,8 @@
         scene.background=new T.Color(colors[n]);if(scene.fog)scene.fog.color=new T.Color(colors[n]);worldMode=n;active[n]=true;return;
       }
       if(n==="Clear Weather"){makeWeather("clear");}
-      if(n==="Low Graphics"){renderer.setPixelRatio(active[n]?Math.min(devicePixelRatio,2):Math.min(devicePixelRatio,1));}
-      if(n==="Disable Particles"){scene.traverse(o=>{if(o.isPoints)o.visible=active[n]===false;});}
+      if(n==="Low Graphics"){active[n]=!active[n];renderer.setPixelRatio(active[n]?Math.min(devicePixelRatio,1):Math.min(devicePixelRatio,2));return;}
+      if(n==="Disable Particles"){active[n]=!active[n];scene.traverse(o=>{if(o.isPoints)o.visible=!active[n];});return;}
       if(n==="Ping Counter"){toastSafe("Ping is unavailable until online multiplayer is connected.");return;}
       if(n.startsWith("Teleport to ")){
         const spots={"Teleport to Stump":[0,3,0],"Teleport to City":[30,0,0],"Teleport to Canyons":[-30,0,20],"Teleport to Caves":[-18,0,-24],"Teleport to Mountains":[0,10,-35],"Teleport to Beach":[42,0,18],"Teleport to Clouds":[0,30,-10],"Teleport to Basement":[-36,-3,-18],"Teleport to Attic":[-36,8,-18],"Teleport to Bayou":[25,0,-30],"Teleport to Metropolis":[50,0,-20],"Teleport to Arcade":[-20,0,30],"Teleport to Rotating Map":[0,0,-45],"Teleport to Tutorial":[0,0,24],"Teleport to Mirror":[-8,0,8],"Teleport to Computer":[4,0,24]};
@@ -199,8 +199,8 @@
     if(!ctx)return;
     const w=canvas.width,h=canvas.height;
     ctx.clearRect(0,0,w,h);
-    ctx.fillStyle="rgba(8,16,24,.96)";ctx.fillRect(0,0,w,h);
-    ctx.strokeStyle="#65d98b";ctx.lineWidth=8;ctx.strokeRect(8,8,w-16,h-16);
+    ctx.fillStyle=menuTheme[0];ctx.fillRect(0,0,w,h);
+    ctx.strokeStyle=menuTheme[1];ctx.lineWidth=8;ctx.strokeRect(8,8,w-16,h-16);
     const start=page*pageSize, shown=entries.slice(start,start+pageSize);
     const group=shown[0]?.group||"MOD MENU";
     ctx.textAlign="center";ctx.textBaseline="middle";
@@ -269,6 +269,7 @@
   const _qMenu=new T.Quaternion();
   function tick(){
     if(!menuGroup)return;
+    updateWeather(.016);
     const now=performance.now();fpsFrames++;
     if(!fpsStamp)fpsStamp=now;
     if(now-fpsStamp>=500){fpsValue=Math.round(fpsFrames*1000/(now-fpsStamp));fpsFrames=0;fpsStamp=now;if(active["FPS Counter"]&&visible)draw();}
