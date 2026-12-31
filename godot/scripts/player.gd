@@ -24,6 +24,7 @@ var mouse_look := false
 var hand_previous := {"left": Vector3.ZERO, "right": Vector3.ZERO}
 var hand_was_touching := {"left": false, "right": false}
 var hand_was_tracking := {"left": false, "right": false}
+var egg_avatar: Node3D
 
 func _ready() -> void:
 	_add_egg_avatar()
@@ -36,10 +37,10 @@ func _ready() -> void:
 
 func _add_egg_avatar() -> void:
 	var egg_script = preload("res://scripts/egg_avatar.gd")
-	var egg = Node3D.new()
-	egg.set_script(egg_script)
-	egg.name = "EggRunersAvatar"
-	add_child(egg)
+	egg_avatar = Node3D.new()
+	egg_avatar.set_script(egg_script)
+	egg_avatar.name = "EggRunersAvatar"
+	add_child(egg_avatar)
 
 func _setup_head_collision() -> void:
 	# A small, invisible head collision sphere; no body capsule is used.
@@ -121,6 +122,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if xr_enabled:
 		_step_original_arm_push(delta)
+		if egg_avatar and left_hand and right_hand:
+			egg_avatar.call("set_hand_targets", to_local(left_hand.global_position), to_local(right_hand.global_position))
 	else:
 		_step_desktop(delta)
 
