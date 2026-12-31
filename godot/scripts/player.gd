@@ -26,11 +26,20 @@ var hand_was_touching := {"left": false, "right": false}
 var hand_was_tracking := {"left": false, "right": false}
 
 func _ready() -> void:
+	_add_egg_avatar()
 	_setup_head_collision()
 	_setup_xr_rig()
 	_try_enable_openxr()
 	if not xr_enabled:
 		_setup_desktop_camera()
+
+
+func _add_egg_avatar() -> void:
+	var egg_script = preload("res://scripts/egg_avatar.gd")
+	var egg = Node3D.new()
+	egg.set_script(egg_script)
+	egg.name = "EggRunersAvatar"
+	add_child(egg)
 
 func _setup_head_collision() -> void:
 	# A small, invisible head collision sphere; no body capsule is used.
