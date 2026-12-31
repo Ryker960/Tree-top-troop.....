@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Treetop Troop VR</title>
+<title>Egg Runers</title>
 <style>
 :root{--bg:#0b1a10;--fg:#f3fff0;--ac:#ffb43c}
 @media (prefers-color-scheme: dark){:root{--bg:#0b1a10;--fg:#f3fff0;--ac:#ffb43c}}
@@ -304,8 +304,39 @@ function buildChar(withHead){
   });
   const mkA=(r,sig)=>({sig,ix:{arm:r.arm,fore:r.fore,hand:r.hand,f1:r.f1,f2:r.f2,thumb:r.thumb,parentArm:D.bones[r.arm].p},bones,
     bArm:bones[r.arm],bFore:bones[r.fore],bHand:bones[r.hand],bTw:bones[r.fore],bW:bones[r.hand]});
+  // Egg Runers browser avatar: hide the old gorilla skin and add a smooth egg with controller-driven arms.
+  av.children.forEach(o=>{if(o.isSkinnedMesh)o.visible=false;});
+  const egg=new T.Group(); av.add(egg);
+  const shell=new T.Mesh(new T.SphereGeometry(.43,32,24),new T.MeshLambertMaterial({color:0xfff1cf}));
+  shell.scale.set(.78,1.22,.68); shell.position.set(0,.02,0); egg.add(shell);
+  const dark=new T.MeshLambertMaterial({color:0x241b18});
+  const white=new T.MeshLambertMaterial({color:0xffffff});
+  const eyeL=new T.Mesh(new T.SphereGeometry(.055,16,12),white), eyeR=eyeL.clone();
+  eyeL.position.set(-.13,.18,.27); eyeR.position.set(.13,.18,.27); egg.add(eyeL,eyeR);
+  const pupilL=new T.Mesh(new T.SphereGeometry(.026,12,10),dark), pupilR=pupilL.clone();
+  pupilL.position.set(-.13,.18,.316); pupilR.position.set(.13,.18,.316); egg.add(pupilL,pupilR);
+  const mouth=new T.Mesh(new T.TorusGeometry(.075,.012,8,20,Math.PI),dark);
+  mouth.position.set(0,-.02,.292); mouth.rotation.z=Math.PI; egg.add(mouth);
+  const arms=[];
+  const armMat=new T.MeshLambertMaterial({color:0xfff1cf});
+  const handMat=new T.MeshLambertMaterial({color:0xffe8bd});
+  for(let side of [-1,1]){
+    const upper=new T.Mesh(new T.CylinderGeometry(.075,.09,1,12),armMat);
+    const palm=new T.Mesh(new T.SphereGeometry(.105,16,12),handMat);
+    const fingers=[];
+    for(let j=0;j<3;j++){const finger=new T.Mesh(new T.CylinderGeometry(.022,.027,.13,8),handMat);egg.add(finger);fingers.push(finger);}
+    egg.add(upper,palm); arms.push({upper,palm,fingers,shoulder:new T.Vector3(side*.29,-.05,0)});
+  }
+  const poseEggArm=(a,target)=>{
+    const start=a.shoulder, end=target.clone(); end.z=Math.min(end.z,.12);
+    const delta=end.clone().sub(start),len=Math.max(.12,delta.length());
+    a.upper.position.copy(start).add(end).multiplyScalar(.5);
+    a.upper.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize());
+    a.upper.scale.set(1,len,1); a.palm.position.copy(end);
+    a.fingers.forEach((finger,j)=>{finger.position.copy(end).add(new T.Vector3((j-1)*.055,-.105,.015));finger.rotation.z=(j-1)*-.18;});
+  };
   av.scale.setScalar(S);
-  return{av,bones,sk,aL:mkA(D.rig.L,-1),aR:mkA(D.rig.R,1),hd:bones[D.rig.head],spine:bones[D.rig.spine]};
+  return{av,bones,sk,aL:mkA(D.rig.L,-1),aR:mkA(D.rig.R,1),hd:bones[D.rig.head],spine:bones[D.rig.spine],egg,arms,poseEggArm};
 }
 function loadAvatar(){
 try{
@@ -428,9 +459,10 @@ function updateAvatar(dt){
       T0[s]=mk(new T.Vector3(s==='left'?-.2:.2,-.38,-.45).applyQuaternion(cq).add(_v),q);
     }
   });
-  poseArm2(chR.aL,T0.left.pos,T0.left.aim,T0.left.up,curl.left.f,curl.left.t);
-  poseArm2(chR.aR,T0.right.pos,T0.right.aim,T0.right.up,curl.right.f,curl.right.t);
-  if(mirror){   // copy the whole pose onto the mirror copy
+  // Drive the egg's visible arms directly from the same tracked controller targets.
+  chR.poseEggArm(chR.arms[0],T0.left.pos); chR.poseEggArm(chR.arms[1],T0.right.pos);
+  if(mirror){
+    mirror.poseEggArm(mirror.arms[0],T0.left.pos); mirror.poseEggArm(mirror.arms[1],T0.right.pos);   // copy the whole pose onto the mirror copy
     mirror.av.position.copy(avatar.position);mirror.av.position.z-=MZ;
     mirror.av.quaternion.copy(avatar.quaternion);
     for(let i=0;i<chR.bones.length;i++){mirror.bones[i].position.copy(chR.bones[i].position);mirror.bones[i].quaternion.copy(chR.bones[i].quaternion);}
@@ -1399,7 +1431,7 @@ function ccTick(){
   const jg=(inner,dur,op)=>'<svg class="jg" viewBox="0 0 1280 300" preserveAspectRatio="none" style="height:34vh;opacity:'+op+';animation:ttsway '+dur+'s ease-in-out infinite">'+inner+'<rect x="0" y="288" width="1280" height="12" fill="#04170b"/></svg>';
   const wrap=document.createElement('div');wrap.innerHTML=jg(back,9,.85)+jg(front,6,1);while(wrap.firstChild)ov.appendChild(wrap.firstChild);
   const ct=document.createElement('div');ct.className='ct';
-  ct.innerHTML='<div class="logo">TREETOP<br>TROOP</div><div class="sub">V R</div>'
+  ct.innerHTML='<div class="logo">EGG<br>RUNERS</div><div class="sub">V R</div>'
     +'<div class="bar"><i></i></div><div class="ld" style="font-size:15px;color:#c9d8cc;min-height:20px">Growing trees...</div>';
   const pn=document.createElement('div');pn.className='pn';
   pn.innerHTML='<div class="rows">'
@@ -1415,7 +1447,7 @@ function ccTick(){
   const G='#5dff8e',R='#ff6a6a',A='#ffb347';
   // loading animation
   const bar=ov.querySelector('.bar i'),ld=ov.querySelector('.ld');
-  const msgs=['Growing trees...','Waking the gorillas...','Polishing bananas...','Tuning the vents...','Ready!'];
+  const msgs=['Growing trees...','Waking the eggs...','Polishing bananas...','Tuning the vents...','Ready!'];
   let p=0;const iv=setInterval(()=>{
     p+=3+Math.random()*5;if(p>100)p=100;bar.style.width=p+'%';ld.textContent=msgs[Math.min(msgs.length-1,Math.floor(p/21))];
     if(p>=100){clearInterval(iv);setTimeout(()=>{pn.style.display='flex';},250);}
