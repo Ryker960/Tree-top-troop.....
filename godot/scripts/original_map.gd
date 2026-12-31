@@ -3,7 +3,9 @@ extends Node3D
 ## Coordinates and major dimensions are ported from the original Three.js map builder.
 
 func _ready() -> void:
+	visible = true
 	_build_original_map()
+	print("Tree-top Troop map created: ", get_child_count(), " root objects")
 
 func _color(hex: int) -> Color:
 	return Color(float((hex >> 16) & 255) / 255.0, float((hex >> 8) & 255) / 255.0, float(hex & 255) / 255.0, 1.0)
