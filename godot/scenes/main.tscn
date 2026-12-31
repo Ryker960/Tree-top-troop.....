@@ -41,26 +41,11 @@ rotation = Vector3(-0.9, -0.6, 0)
 light_energy = 1.2
 shadow_enabled = false
 
-[node name="FallbackGround" type="MeshInstance3D" parent="."]
-position = Vector3(0, -1, 0)
-mesh = SubResource("FallbackGroundMesh")
-material_override = SubResource("FallbackGroundMaterial")
-
-[node name="FallbackTreeTrunk" type="MeshInstance3D" parent="."]
-position = Vector3(0, 11, 0)
-mesh = SubResource("FallbackTrunkMesh")
-material_override = SubResource("FallbackTrunkMaterial")
-
-[node name="FallbackTreeCrown" type="MeshInstance3D" parent="."]
-position = Vector3(0, 23, 0)
-mesh = SubResource("FallbackCrownMesh")
-material_override = SubResource("FallbackGroundMaterial")
-
 [node name="OriginalMap" type="Node3D" parent="."]
 script = ExtResource("1_map")
 
 [node name="Player" type="CharacterBody3D" parent="."]
-position = Vector3(0, 0, 0)
+position = Vector3(0, 0, 24)
 collision_layer = 1
 collision_mask = 1
 script = ExtResource("2_player")
