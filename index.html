@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Egg Runers</title>
+<title>Gorilla Runners</title>
 <style>
 :root{--bg:#0b1a10;--fg:#f3fff0;--ac:#ffb43c}
 @media (prefers-color-scheme: dark){:root{--bg:#0b1a10;--fg:#f3fff0;--ac:#ffb43c}}
@@ -304,7 +304,7 @@ function buildChar(withHead){
   });
   const mkA=(r,sig)=>({sig,ix:{arm:r.arm,fore:r.fore,hand:r.hand,f1:r.f1,f2:r.f2,thumb:r.thumb,parentArm:D.bones[r.arm].p},bones,
     bArm:bones[r.arm],bFore:bones[r.fore],bHand:bones[r.hand],bTw:bones[r.fore],bW:bones[r.hand]});
-  // Egg Runers browser avatar: hide the old gorilla skin and add a smooth egg with controller-driven arms.
+  // Gorilla Runners browser avatar: hide the old gorilla skin and add a smooth egg with controller-driven arms.
   av.children.forEach(o=>{if(o.isSkinnedMesh)o.visible=false;});
   const egg=new T.Group(); av.add(egg);
   const shell=new T.Mesh(new T.SphereGeometry(.43,32,24),new T.MeshLambertMaterial({color:0xfff1cf}));
