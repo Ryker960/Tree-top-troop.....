@@ -850,10 +850,6 @@ function updateGates(){
   });
 }
 function setRole(r){
-  if(NET.ready||GHR.ready){   // roles come from the roles file; only the owner can preview another role
-    if(!NET.owner){toast('Roles are assigned by the owner (online mode)');tone(200,0,.2);return;}
-    NET.override=(r===realRole())?null:r;refreshRole();audioOn();tone(660,0,.1);toast('Previewing as '+role);return;
-  }
   if(r===role)return;role=r;try{localStorage.setItem('tt_role',role);}catch(e){}
   applyBadge();updateGates();drawDesk();audioOn();tone(660,0,.1);tone(990,.1,.15);resetPowers();
   toast('Role: '+role+(role==='Content Creator'?' (badge only - no mod vents)':role==='Moderator'?' (mod vents unlocked)':role==='Owner'?' (mod vents + Owner Room)':''));
@@ -1014,381 +1010,6 @@ Object.assign(POWERS,{
   drawModScreen();
 }
 
-// ---------- ONLINE: other players, quick chat, REAL kick / ban / mute ----------
-// Needs viewers signed in to claude.ai (the owner's organization or invited guests). Everyone else just plays alone.
-//  Roles   : Owner = the artifact's owner, Moderator = anyone with Editor access, Content Creator = set by the owner in the panel.
-//  Kick    : admin-only room event (Editors and the owner can send it).   Ban / Mute: saved in the shared db, hidden for everyone.
-const NET={why:'still connecting...',ready:false,room:null,db:null,user:null,myId:null,dead:false,peers:[],names:{},creators:new Set(),banned:new Set(),muted:new Set(),kicked:{},owner:false,mod:false,override:null};
-const remote={};
-const CHATS=['Hello!','GG','Nice!','Tag!'];
-let netT=0,chatCool=0;
-function realRole(){if(NET.owner)return 'Owner';if(NET.mod)return 'Moderator';if(NET.creators.has(NET.myId))return 'Content Creator';return 'Player';}
-function refreshRole(){
-  if(!NET.ready&&!GHR.ready)return;
-  const r=(NET.override&&NET.owner)?NET.override:realRole();
-  if(r!==role){role=r;applyBadge();updateGates();drawDesk();resetPowers();}
-}
-function goDead(msg){
-  if(NET.dead)return;NET.dead=true;voiceStop();
-  try{NET.room.presence({hp:null,lp:null,rp:null,hy:null,r:null});}catch(e){}
-  const cv=document.createElement('canvas');cv.width=512;cv.height=256;const c=cv.getContext('2d');c.fillStyle='#000';c.fillRect(0,0,512,256);
-  c.fillStyle='#ff6a6a';c.font='bold 36px sans-serif';c.textAlign='center';msg.split('\n').forEach((l,i)=>c.fillText(l,256,100+i*50));
-  const m=new T.Mesh(new T.PlaneGeometry(2.2,1.1),new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),depthTest:false}));
-  m.position.set(0,0,-.7);m.renderOrder=1000;camera.add(m);toast(msg.replace('\n',' '));
-}
-async function resolveNames(){
-  try{
-    const need=NET.peers.map(p=>p.by).filter(i=>i&&!NET.names[i]);if(!need.length)return;
-    const ps=await NET.user.profiles(need);need.forEach(i=>{NET.names[i]=(ps[i]&&ps[i].name)||'Player';});
-    rebuildModList();
-  }catch(e){}
-}
-function rebuildModList(){
-  if(!NET.ready)return;
-  const keep=selPlayer()?selPlayer().id:null,seen={};
-  MOD.players=NET.peers.filter(p=>!p.isMe&&p.kind==='viewer'&&p.by&&!seen[p.by]&&(seen[p.by]=1)).map(p=>({id:p.by,name:NET.names[p.by]||'Player',muted:NET.muted.has(p.by)}));
-  const i=MOD.players.findIndex(p=>p.id===keep);MOD.sel=i>=0?i:Math.max(0,Math.min(MOD.sel,MOD.players.length-1));
-  drawModScreen();
-}
-// ---- remote players: a light stand-in body (head, body, arms, hands) + name tag ----
-const _up=new T.Vector3(0,1,0),_bd=new T.Vector3(),_bf=new T.Vector3(),_br=new T.Vector3(),_a1=new T.Vector3(),_a2=new T.Vector3(),_a3=new T.Vector3(),_a4=new T.Vector3();function setBone(m,a,b){_bd.copy(b).sub(a);const L=_bd.length()||.001;m.position.copy(a).addScaledVector(_bd,.5);m.scale.set(1,L,1);m.quaternion.setFromUnitVectors(_up,_bd.divideScalar(L));}
-function mkRemote(){
-  const skin=new T.MeshLambertMaterial({color:0xe7cddb});
-  const head=new T.Mesh(new T.SphereGeometry(.11,12,10),skin);
-  const face=new T.Mesh(new T.SphereGeometry(.05,8,6),new T.MeshLambertMaterial({color:0xcfa889}));
-  const body=new T.Mesh(new T.SphereGeometry(1,12,10),skin);body.scale.set(.17,.26,.19);
-  const hl=new T.Mesh(new T.SphereGeometry(.06,10,8),skin),hr=new T.Mesh(new T.SphereGeometry(.06,10,8),skin);
-  const cyl=new T.CylinderGeometry(.045,.045,1,8);const arms=[0,1,2,3].map(()=>new T.Mesh(cyl,skin));
-  const cv=document.createElement('canvas');cv.width=256;cv.height=96;const tex=new T.CanvasTexture(cv);
-  const tag=new T.Sprite(new T.SpriteMaterial({map:tex,depthTest:false,transparent:true}));tag.scale.set(.55,.206,1);tag.renderOrder=999;
-  const g=new T.Group();[head,face,body,hl,hr,tag].concat(arms).forEach(m=>{m.frustumCulled=false;g.add(m);});scene.add(g);
-  return{g,head,face,body,hl,hr,arms,tag,cv,tex,hp:new T.Vector3(),lp:new T.Vector3(),rp:new T.Vector3(),thp:new T.Vector3(),tlp:new T.Vector3(),trp:new T.Vector3(),hy:0,thy:0,init:false,name:'Player',role:'',chat:'',chatUntil:0,drawn:''};
-}
-function drawTag(av){
-  const key=av.name+'|'+av.role+'|'+av.chat;if(key===av.drawn)return;av.drawn=key;
-  const c=av.cv.getContext('2d');c.clearRect(0,0,256,96);c.textAlign='center';c.textBaseline='middle';
-  if(av.chat){c.fillStyle='rgba(255,255,255,.93)';c.fillRect(0,0,256,40);c.fillStyle='#111';c.font='bold 24px sans-serif';c.fillText(av.chat,128,21);}
-  c.fillStyle='rgba(20,16,30,.88)';c.fillRect(0,46,256,48);
-  c.fillStyle=({'Owner':'#e6b93a','Moderator':'#2fb45a','Content Creator':'#c566ea'})[av.role]||'#ffffff';
-  c.font='bold 24px sans-serif';c.fillText(av.name,128,62);
-  if(av.role&&av.role!=='Player'){c.font='bold 16px sans-serif';c.fillText(av.role.toUpperCase(),128,82);}
-  av.tex.needsUpdate=true;
-}
-const num=(a,i)=>{const v=a&&a[i];return typeof v==='number'&&isFinite(v)?Math.max(-300,Math.min(300,v)):0;};
-function updRemote(av,dt,now){
-  const k=1-Math.exp(-dt*14);
-  if(!av.init){av.hp.copy(av.thp);av.lp.copy(av.tlp);av.rp.copy(av.trp);av.hy=av.thy;av.init=true;}
-  else{av.hp.lerp(av.thp,k);av.lp.lerp(av.tlp,k);av.rp.lerp(av.trp,k);let d=av.thy-av.hy;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;av.hy+=d*k;}
-  const sy=Math.sin(av.hy),cy=Math.cos(av.hy);_bf.set(-sy,0,-cy);_br.set(cy,0,-sy);
-  av.head.position.copy(av.hp);av.face.position.copy(av.hp).addScaledVector(_bf,.1);
-  av.body.position.copy(av.hp);av.body.position.y-=.27;av.body.rotation.y=av.hy;
-  av.hl.position.copy(av.lp);av.hr.position.copy(av.rp);
-  const shL=_a1.copy(av.hp).addScaledVector(_br,-.13);shL.y-=.2;
-  const elL=_a2.copy(shL).add(av.lp).multiplyScalar(.5);elL.y-=.1;elL.addScaledVector(_bf,-.05);
-  setBone(av.arms[0],shL,elL);setBone(av.arms[1],elL,av.lp);
-  const shR=_a3.copy(av.hp).addScaledVector(_br,.13);shR.y-=.2;
-  const elR=_a4.copy(shR).add(av.rp).multiplyScalar(.5);elR.y-=.1;elR.addScaledVector(_bf,-.05);
-  setBone(av.arms[2],shR,elR);setBone(av.arms[3],elR,av.rp);
-  av.tag.position.copy(av.hp);av.tag.position.y+=.34;
-  if(av.chat&&now>av.chatUntil)av.chat='';
-  drawTag(av);
-}
-const _np=new T.Vector3(),_nf=new T.Vector3(),_nq=new T.Quaternion();
-const q3=v=>[+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)];
-function netSend(){
-  camera.getWorldPosition(_np);camera.getWorldQuaternion(_nq);_nf.set(0,0,-1).applyQuaternion(_nq);
-  const yaw=Math.atan2(-_nf.x,-_nf.z),r_=new T.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
-  let lp=null,rp=null;
-  if(xrOn)hands.forEach((h,i)=>{if(h.c.position.lengthSq()<1e-6)return;const side=h.side||(i===0?'left':'right');const w=h.c.position.clone().add(rig.position);if(side==='left')lp=w;else rp=w;});
-  if(!lp){lp=_np.clone().addScaledVector(r_,-.25).addScaledVector(_nf,.3);lp.y=_np.y-.5;}
-  if(!rp){rp=_np.clone().addScaledVector(r_,.25).addScaledVector(_nf,.3);rp.y=_np.y-.5;}
-  NET.room.presence({r:role,v:VOICE.on?1:0,hp:q3(_np),hy:+yaw.toFixed(2),lp:q3(lp),rp:q3(rp)});
-}
-// ---- quick chat board next to the Role Desk ----
-const CHATPADS=[];
-{
-  CHATS.forEach((t,i)=>{
-    const cv=document.createElement('canvas');cv.width=256;cv.height=64;const c=cv.getContext('2d');c.fillStyle='#2c3a55';c.fillRect(0,0,256,64);
-    c.fillStyle='#fff';c.font='bold 32px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(t,128,34);
-    const pos=new T.Vector3(7.36,1.95-i*.34,26);
-    const m=new T.Mesh(new T.PlaneGeometry(.95,.28),new T.MeshBasicMaterial({map:new T.CanvasTexture(cv)}));m.position.copy(pos);m.rotation.y=-Math.PI/2;scene.add(m);
-    CHATPADS.push({t,pos});
-  });
-  box(7.6,1.2,26,.4,2.4,1.5,0x3a3f4d);
-}
-function netStep(dt){
-  chatCool-=dt;voicePads();
-  const pts=[];
-  if(xrOn)hands.forEach(hd=>{if(hd.c.position.lengthSq()>1e-6)pts.push(hd.c.position.clone().add(rig.position));});
-  const body=rig.position.clone();body.y+=1;
-  if(chatCool<=0&&!NET.dead){
-    let pick=-1;
-    if(xrOn)CHATPADS.forEach((p,i)=>{if(pick<0&&pts.some(q=>q.distanceTo(p.pos)<.3))pick=i;});
-    else if(body.distanceTo(CHATPADS[0].pos)<4)['KeyZ','KeyX','KeyC','KeyV'].forEach((k,i)=>{if(pick<0&&keys[k])pick=i;});
-    if(pick>=0){
-      chatCool=1;
-      if(!NET.ready)toast('Quick chat only works in the Claude version for now');
-      else if(NET.muted.has(NET.myId))toast('You are muted');
-      else{NET.room.emit('chat',{t:CHATS[pick]}).catch(()=>{});toast('You said: '+CHATS[pick]);}
-    }
-  }
-  if(!NET.ready)return;
-  const now=Date.now();
-  if(!NET.dead){netT+=dt;if(netT>.1){netT=0;try{netSend();}catch(e){}}}
-  const alive={};
-  NET.peers.forEach(p=>{
-    if(p.isMe||p.kind!=='viewer'||!p.by||p.by===NET.myId)return;
-    if(NET.banned.has(p.by)||(NET.kicked[p.by]||0)>now)return;
-    const pr=p.presence||{};if(!Array.isArray(pr.hp)||pr.hp.length<3)return;
-    alive[p.peer]=1;
-    const av=remote[p.peer]||(remote[p.peer]=mkRemote());
-    av.by=p.by;av.name=(NET.names[p.by]||'Player')+(NET.muted.has(p.by)?' (muted)':'');
-    av.role=(pr.r==='Owner'||pr.r==='Moderator'||pr.r==='Content Creator')?pr.r:'';
-    av.thp.set(num(pr.hp,0),num(pr.hp,1),num(pr.hp,2));av.tlp.set(num(pr.lp,0),num(pr.lp,1),num(pr.lp,2));av.trp.set(num(pr.rp,0),num(pr.rp,1),num(pr.rp,2));
-    av.thy=typeof pr.hy==='number'&&isFinite(pr.hy)?pr.hy:0;
-  });
-  Object.keys(remote).forEach(k=>{if(!alive[k]){scene.remove(remote[k].g);remote[k].g.traverse(o=>{if(o.geometry&&o.geometry.dispose&&o.geometry.type!=='CylinderGeometry')o.geometry.dispose();});delete remote[k];}});
-  Object.keys(remote).forEach(k=>updRemote(remote[k],dt,now));
-  voiceTick(now);
-}
-// ---- connect (lights up only when the platform grants room + db + user) ----
-(async()=>{
-  try{
-    if(!window.claude||typeof window.claude.use!=='function'){NET.why='multiplayer and voice are only in the Claude version for now';return;}
-    const res=await Promise.all([claude.use('user'),claude.use('room'),claude.use('db')]);
-    const user=res[0],room=res[1],db=res[2];
-    if(!user||!room||!db){NET.why='not signed in to claude.ai in this browser, or no access (missing: '+[!user&&'user',!room&&'room',!db&&'db'].filter(Boolean).join(', ')+')';return;}
-    NET.user=user;NET.room=room;NET.db=db;
-    NET.myId=await user.id();NET.owner=!!(await user.isOwner());NET.mod=!!(await user.canEdit());
-    if(!NET.myId){NET.why='could not get a user id';return;}
-    NET.ready=true;
-    db.collection('bans').onSnapshot(s=>{NET.banned=new Set(s.docs.map(d=>d.id));if(NET.banned.has(NET.myId)&&!NET.owner)goDead('You are banned.\nAsk a moderator to unban you.');},()=>{});
-    db.collection('mutes').onSnapshot(s=>{NET.muted=new Set(s.docs.map(d=>d.id));rebuildModList();},()=>{});
-    db.collection('roles').onSnapshot(s=>{NET.creators=new Set(s.docs.filter(d=>(d.data()||{}).creator).map(d=>d.id));refreshRole();},()=>{});
-    room.onPeers(ch=>{NET.peers=ch.peers;resolveNames();rebuildModList();voiceSync();},()=>{});
-    room.on('rtc',voiceSignal,()=>{});
-    room.on('cap',m=>{   // captions from other players' speech
-      if(m.isMe||!m.by||NET.muted.has(m.by)||NET.banned.has(m.by))return;
-      const t=String((m.data&&m.data.t)||'').slice(0,90);if(!t)return;
-      ccAdd(NET.names[m.by]||'Player',t);
-      const av=remote[m.peer];if(av){av.chat=t.length>18?t.slice(0,17)+'...':t;av.chatUntil=Date.now()+5000;}
-    },()=>{});
-    room.on('kick',m=>{const d=m.data||{};if(typeof d.t!=='string')return;if(d.t===NET.myId&&!NET.owner)goDead('You were kicked by a moderator.\nReload the page to rejoin.');else NET.kicked[d.t]=Date.now()+60000;},()=>{});
-    room.on('chat',m=>{
-      if(!m.by||NET.muted.has(m.by)||NET.banned.has(m.by))return;
-      const av=remote[m.peer];if(!av)return;
-      const txt=String((m.data&&m.data.t)||'').slice(0,18);if(CHATS.indexOf(txt)<0)return;
-      av.chat=txt;av.chatUntil=Date.now()+5000;
-    },()=>{});
-    // moderation panel now works on the real players
-    POWERS.m_add.label='CREATOR ROLE';POWERS.m_add.need='owner';
-    POWERS.m_kick.fn=()=>{const p=selPlayer();if(!p){toast('No player selected');return;}
-      NET.kicked[p.id]=Date.now()+60000;NET.room.emit('kick',{t:p.id}).then(()=>toast('Kicked '+p.name),()=>toast('Not permitted'));};
-    POWERS.m_mute.fn=()=>{const p=selPlayer();if(!p){toast('No player selected');return;}
-      const d=NET.db.doc('mutes/'+p.id);(p.muted?d.delete():d.set({t:Date.now()})).then(()=>toast((p.muted?'Unmuted ':'Muted ')+p.name),()=>toast('Not permitted'));};
-    POWERS.m_ban.fn=()=>{const p=selPlayer();if(!p){toast('No player selected');return;}
-      NET.db.doc('bans/'+p.id).set({t:Date.now()}).then(()=>{NET.kicked[p.id]=Date.now()+60000;NET.room.emit('kick',{t:p.id}).catch(()=>{});toast('Banned '+p.name);},()=>toast('Not permitted'));};
-    POWERS.m_unban.fn=()=>{NET.db.collection('bans').get().then(s=>Promise.all(s.docs.map(d=>NET.db.doc('bans/'+d.id).delete()))).then(()=>toast('All bans cleared'),()=>toast('Not permitted'));};
-    POWERS.m_add.fn=()=>{const p=selPlayer();if(!p){toast('No player selected');return;}
-      const on=NET.creators.has(p.id),d=NET.db.doc('roles/'+p.id);(on?d.delete():d.set({creator:true})).then(()=>toast((on?'Removed Content Creator from ':'Content Creator: ')+p.name),()=>toast('Not permitted'));};
-    powerPads.forEach(drawPad);refreshRole();resolveNames();rebuildModList();
-    toast('Online - other players can see you');
-  }catch(e){console.log('online unavailable',e);NET.why='error: '+((e&&e.message)||e);}
-})();
-
-// ---------- VOICE CHAT: proximity voice, peer to peer (the room carries the connection setup, not the audio) ----------
-// Press VOICE on the board by the Role Desk (desktop: B) to join; MIC (desktop: N) mutes/unmutes your microphone.
-// Needs a microphone the page is allowed to use; if the browser blocks it you can still listen. Muted players are silenced for everyone.
-const VOICE={on:false,stream:null,track:null,micOn:false,conns:{},sync:0};
-function myPeerId(){const m=NET.peers.find(p=>p.isMe);return m?m.peer:null;}
-const VPADS=[['VOICE',1.95,'voice'],['MIC',1.6,'mic'],['CAPTIONS',1.25,'cc']].map(a=>{
-  const cv=document.createElement('canvas');cv.width=256;cv.height=64;const c=cv.getContext('2d');c.fillStyle='#2f6fa8';c.fillRect(0,0,256,64);
-  c.fillStyle='#fff';c.font='bold 32px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(a[0],128,34);
-  const pos=new T.Vector3(7.36,a[1],27.1);
-  const m=new T.Mesh(new T.PlaneGeometry(.95,.28),new T.MeshBasicMaterial({map:new T.CanvasTexture(cv)}));m.position.copy(pos);m.rotation.y=-Math.PI/2;scene.add(m);
-  return{id:a[2],pos};
-});
-box(7.6,1.2,27.1,.4,2.4,1.1,0x3a3f4d);
-function voiceClose(k){
-  const c=VOICE.conns[k];if(!c)return;
-  try{c.pc.close();}catch(e){}
-  try{if(c.src)c.src.disconnect();if(c.panner)c.panner.disconnect();if(c.gain)c.gain.disconnect();}catch(e){}
-  try{if(c.el){c.el.pause();c.el.srcObject=null;}}catch(e){}
-  delete VOICE.conns[k];
-}
-function voiceStop(){
-  Object.keys(VOICE.conns).forEach(voiceClose);
-  if(VOICE.stream)VOICE.stream.getTracks().forEach(t=>t.stop());
-  VOICE.stream=null;VOICE.track=null;VOICE.on=false;VOICE.micOn=false;
-}
-async function voiceStart(){
-  if(!NET.ready){toast('Voice chat only works in the Claude version for now');return;}
-  if(VOICE.on){voiceStop();toast('Voice chat off');return;}
-  audioOn();
-  if(!ac){toast('Audio is not available here');return;}
-  let heard='Voice chat on';
-  try{
-    VOICE.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
-    VOICE.track=VOICE.stream.getAudioTracks()[0];VOICE.micOn=true;
-  }catch(e){VOICE.stream=null;VOICE.track=null;VOICE.micOn=false;heard='Mic blocked ('+((e&&e.name)||'error')+') - you can listen but not talk';}
-  VOICE.on=true;toast(heard);voiceSync();
-}
-function voiceMicToggle(){
-  if(!VOICE.on){toast('Press VOICE first');return;}
-  if(!VOICE.track){toast('No microphone available');return;}
-  VOICE.micOn=!VOICE.micOn;VOICE.track.enabled=VOICE.micOn&&!NET.muted.has(NET.myId);toast(VOICE.micOn?'Mic on':'Mic muted');
-}
-function mkConn(p){
-  const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
-  const c={pc,peer:p.peer,by:p.by,pend:[],el:null,src:null,gain:null,panner:null};
-  if(VOICE.track)pc.addTrack(VOICE.track,VOICE.stream);else pc.addTransceiver('audio',{direction:'recvonly'});
-  pc.onicecandidate=e=>{if(e.candidate&&NET.room)NET.room.emit('rtc',{to:p.peer,k:'ice',d:e.candidate.toJSON()}).catch(()=>{});};
-  pc.ontrack=e=>{
-    if(c.src)return;
-    const st=e.streams[0]||new MediaStream([e.track]);
-    c.el=new Audio();c.el.srcObject=st;c.el.muted=true;c.el.play().catch(()=>{});   // keeps the stream flowing
-    c.src=ac.createMediaStreamSource(st);c.gain=ac.createGain();c.panner=ac.createPanner();
-    c.panner.panningModel='HRTF';c.panner.distanceModel='inverse';c.panner.refDistance=1.5;c.panner.maxDistance=30;c.panner.rolloffFactor=1.3;
-    c.src.connect(c.panner);c.panner.connect(c.gain);c.gain.connect(ac.destination);
-  };
-  pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed'||pc.connectionState==='closed')voiceClose(p.peer);};
-  VOICE.conns[p.peer]=c;return c;
-}
-async function voiceCall(p){
-  const c=mkConn(p);
-  try{const off=await c.pc.createOffer();await c.pc.setLocalDescription(off);await NET.room.emit('rtc',{to:p.peer,k:'offer',d:{sdp:off.sdp}});}
-  catch(e){voiceClose(p.peer);}
-}
-function voiceSync(){
-  if(!VOICE.on||!NET.ready)return;
-  const me=myPeerId();if(!me)return;
-  const want={};
-  NET.peers.forEach(p=>{
-    if(p.isMe||p.kind!=='viewer'||!p.by||(p.presence||{}).v!==1||NET.banned.has(p.by))return;
-    want[p.peer]=1;
-    if(!VOICE.conns[p.peer]&&me<p.peer)voiceCall(p);   // the peer with the smaller id makes the call
-  });
-  Object.keys(VOICE.conns).forEach(k=>{if(!want[k])voiceClose(k);});
-}
-async function voiceSignal(m){
-  try{
-    const d=m.data||{};
-    if(!VOICE.on||m.isMe||d.to!==myPeerId())return;
-    const p=NET.peers.find(x=>x.peer===m.peer);if(!p||!p.by||NET.banned.has(p.by))return;
-    let c=VOICE.conns[m.peer];
-    const flush=async()=>{while(c.pend.length){await c.pc.addIceCandidate(c.pend.shift()).catch(()=>{});}};
-    if(d.k==='offer'){
-      if(c)voiceClose(m.peer);
-      c=mkConn(p);
-      await c.pc.setRemoteDescription({type:'offer',sdp:String((d.d&&d.d.sdp)||'')});
-      const ans=await c.pc.createAnswer();await c.pc.setLocalDescription(ans);
-      await NET.room.emit('rtc',{to:m.peer,k:'answer',d:{sdp:ans.sdp}});await flush();
-    }else if(d.k==='answer'&&c){await c.pc.setRemoteDescription({type:'answer',sdp:String((d.d&&d.d.sdp)||'')});await flush();}
-    else if(d.k==='ice'&&c&&d.d){if(c.pc.remoteDescription)await c.pc.addIceCandidate(d.d).catch(()=>{});else c.pend.push(d.d);}
-  }catch(e){console.log('voice signal',e);}
-}
-function voicePads(){
-  if(chatCool>0||NET.dead)return;
-  const pts=[];
-  if(xrOn)hands.forEach(hd=>{if(hd.c.position.lengthSq()>1e-6)pts.push(hd.c.position.clone().add(rig.position));});
-  const body=rig.position.clone();body.y+=1;
-  let pick=null;
-  if(xrOn)VPADS.forEach(p=>{if(!pick&&pts.some(q=>q.distanceTo(p.pos)<.3))pick=p.id;});
-  else if(body.distanceTo(VPADS[0].pos)<4){if(keys.KeyB)pick='voice';else if(keys.KeyN)pick='mic';}
-  if(!pick)return;
-  chatCool=1;
-  if(pick==='cc'){toast('Touch CAPTIONS and pull the trigger');}else if(pick==='voice')voiceStart();else voiceMicToggle();
-}
-function voiceTick(now){
-  if(!VOICE.on||!ac)return;
-  if(VOICE.track&&NET.muted.has(NET.myId))VOICE.track.enabled=false;
-  const L=ac.listener;camera.getWorldPosition(_np);camera.getWorldQuaternion(_nq);
-  _nf.set(0,0,-1).applyQuaternion(_nq);const upv=new T.Vector3(0,1,0).applyQuaternion(_nq);
-  if(L.positionX){L.positionX.value=_np.x;L.positionY.value=_np.y;L.positionZ.value=_np.z;L.forwardX.value=_nf.x;L.forwardY.value=_nf.y;L.forwardZ.value=_nf.z;L.upX.value=upv.x;L.upY.value=upv.y;L.upZ.value=upv.z;}
-  else{L.setPosition(_np.x,_np.y,_np.z);L.setOrientation(_nf.x,_nf.y,_nf.z,upv.x,upv.y,upv.z);}
-  Object.keys(VOICE.conns).forEach(k=>{
-    const c=VOICE.conns[k];if(!c.panner)return;
-    const av=remote[c.peer];
-    if(av){if(c.panner.positionX){c.panner.positionX.value=av.hp.x;c.panner.positionY.value=av.hp.y;c.panner.positionZ.value=av.hp.z;}else c.panner.setPosition(av.hp.x,av.hp.y,av.hp.z);}
-    c.gain.gain.value=(NET.muted.has(c.by)||NET.banned.has(c.by)||(NET.kicked[c.by]||0)>now)?0:1;
-  });
-  VOICE.sync+=1;if(VOICE.sync>60){VOICE.sync=0;voiceSync();}
-}
-
-// ---------- CAPTIONS: your speech turned into text (works alone, so you can test it by yourself) ----------
-// Start: touch CAPTIONS on the voice board and pull the trigger, press K, or tap the CC button. Needs the Chromium browser
-// and a viewer in the owner's organization (the platform's dictation feature); other players' captions show here too.
-const CC={on:false,d:null,lines:[],partial:'',mesh:null,cv:null,tex:null,btn:null};
-function ccAdd(name,text){CC.lines.push({n:name,t:text,u:Date.now()+9000});if(CC.lines.length>3)CC.lines.shift();ccDraw();}
-function ccDraw(){
-  if(!CC.cv)return;
-  const c=CC.cv.getContext('2d');c.clearRect(0,0,768,192);c.fillStyle='rgba(10,10,18,.78)';c.fillRect(0,0,768,192);
-  c.textBaseline='middle';c.textAlign='left';c.font='bold 30px sans-serif';
-  const rows=CC.lines.slice();if(CC.partial)rows.push({n:'You',t:CC.partial+' ...',u:0});
-  rows.slice(-3).forEach((l,i)=>{
-    const y=34+i*60;c.fillStyle='#ffd45a';c.fillText(l.n+':',14,y);
-    const w=c.measureText(l.n+': ').width;c.fillStyle='#fff';let t=l.t;while(c.measureText(t).width>740-w&&t.length>4)t=t.slice(1);
-    c.fillText(t,14+w,y);
-  });
-  CC.tex.needsUpdate=true;
-}
-{
-  CC.cv=document.createElement('canvas');CC.cv.width=768;CC.cv.height=192;CC.tex=new T.CanvasTexture(CC.cv);
-  CC.mesh=new T.Mesh(new T.PlaneGeometry(1.5,.375),new T.MeshBasicMaterial({map:CC.tex,transparent:true,depthTest:false}));
-  CC.mesh.position.set(0,-.4,-1.1);CC.mesh.renderOrder=998;CC.mesh.visible=false;camera.add(CC.mesh);
-  const b=document.createElement('button');b.textContent='CC';
-  b.style.cssText='position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);background:#2f6fa8;color:#fff;border:0;border-radius:10px;padding:12px 16px;font-size:16px;font-weight:700;cursor:pointer;display:none';
-  b.onclick=()=>ccToggle();document.body.appendChild(b);CC.btn=b;
-  addEventListener('keydown',e=>{if(e.code==='KeyK')ccToggle();});
-  // trigger / grip pulled while a hand touches the CAPTIONS pad (a real user action, which the speech feature needs)
-  hands.forEach(h=>['selectstart','squeezestart'].forEach(ev=>h.c.addEventListener(ev,()=>{
-    if(h.c.position.clone().add(rig.position).distanceTo(VPADS[2].pos)<.4)ccToggle();})));
-}
-function ccToggle(){
-  if(!CC.d){toast('Captions are not available here (needs Chromium and the owner\'s organization)');return;}
-  if(CC.on){CC.d.stop().catch(()=>{});return;}
-  CC.d.start().catch(e=>{toast(e&&e.code==='not_granted'?'Microphone permission was declined':'Could not start captions');});
-}
-function ccTick(){
-  if(!CC.mesh)return;
-  const now=Date.now();CC.lines=CC.lines.filter(l=>l.u>now||false);
-  const show=CC.on||CC.lines.length>0;if(CC.mesh.visible!==show){CC.mesh.visible=show;ccDraw();}
-}
-(async()=>{
-  try{
-    if(!window.claude||typeof window.claude.use!=='function')return;
-    const d=await claude.use('dictation');if(!d)return;
-    CC.d=d;CC.btn.style.display='';
-    d.onPartial(x=>{CC.partial=(x&&x.text)||'';ccDraw();});
-    d.onFinal(x=>{
-      CC.partial='';const t=String((x&&x.text)||'').trim();if(!t){ccDraw();return;}
-      ccAdd('You',t);
-      if(NET.ready&&!NET.muted.has(NET.myId))NET.room.emit('cap',{t:t.slice(0,90)}).catch(()=>{});
-    });
-    d.onState(x=>{
-      const on=!!x&&x.state==='listening';if(on!==CC.on){CC.on=on;CC.partial=on?CC.partial:'';toast(on?'Captions on - start talking':'Captions off');}
-      CC.btn.style.background=CC.on?'#1f8f4a':'#2f6fa8';ccDraw();
-    });
-  }catch(e){}
-})();
-
-// ---- ALLOW MIC button (flat view, before entering VR): asks the browser for microphone permission ----
-{
-  const b=document.createElement('button');b.textContent='ALLOW MIC';
-  b.style.cssText='position:fixed;left:76px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);background:#8a5a1f;color:#fff;border:0;border-radius:10px;padding:12px 16px;font-size:16px;font-weight:700;cursor:pointer';
-  b.onclick=async()=>{
-    try{
-      const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop());
-      toast('Microphone allowed - now enter VR and use VOICE');b.style.background='#1f8f4a';
-    }catch(e){
-      toast('Mic not allowed ('+((e&&e.name)||'error')+')'+(e&&e.name==='NotAllowedError'?' - allow it in the browser site settings, or the host page blocks it':''));
-    }
-  };
-  document.body.appendChild(b);
-  renderer.xr.addEventListener('sessionstart',()=>{b.style.display='none';});
-  renderer.xr.addEventListener('sessionend',()=>{b.style.display='';});
-}
-
 // ---------- START SCREEN: animated jungle intro, then microphone access, then the game ----------
 {
   const css=document.createElement('style');
@@ -1467,13 +1088,7 @@ function ccTick(){
       if(ok){setRow(1,G,'Ready');vrb.style.display='';}else setRow(1,A,'Not found - flat screen mode');}).catch(()=>setRow(1,A,'Not found - flat screen mode'));}
     else setRow(1,A,'Not found - flat screen mode');
   }catch(e){setRow(1,A,'Not found - flat screen mode');}
-  // online
-  let tries=0;const oi=setInterval(()=>{
-    tries++;
-    if(NET.ready||GHR.ready){setRow(2,GHR.err?A:G,'Roles - '+role+(GHR.err?' ('+GHR.err+')':''));clearInterval(oi);}
-    else if(tries>16){setRow(2,A,'Offline');clearInterval(oi);}
-    else setRow(2,A,'Connecting...');
-  },500);
+  setRow(2,A,'Room code: rki5 (multiplayer not connected)');
   go.onclick=close;skip.onclick=close;
   vrb.onclick=()=>{close();const b=document.getElementById('vr');if(b)b.click();};
 }
@@ -1495,8 +1110,7 @@ async function ghRoles(){
     const has=k=>Array.isArray(data[k])&&data[k].some(v=>String(v).toLowerCase().trim()===id);
     let r='Player';if(has('owner'))r='Owner';else if(has('moderator'))r='Moderator';else if(has('creator'))r='Content Creator';
     GHR.ready=true;
-    NET.myId=id;NET.owner=(r==='Owner');NET.mod=(r==='Moderator');NET.creators=new Set(r==='Content Creator'?[id]:[]);
-    refreshRole();toast('Role: '+r+'. Your role ID: '+id);
+    role=r;applyBadge();updateGates();drawDesk();resetPowers();toast('Role: '+r+'. Your role ID: '+id);
   }catch(e){GHR.err=String((e&&e.message)||e);toast('Roles problem: '+GHR.err);}
 }
 ghRoles();
@@ -1504,13 +1118,13 @@ ghRoles();
 const clock=new T.Clock();
 renderer.setAnimationLoop(()=>{
   const dt=Math.min(clock.getDelta(),.05);
-  if(NET.dead){vel.set(0,0,0);}else if(xrOn)stepVR(dt);else stepDesktop(dt);
+  if(xrOn)stepVR(dt);else stepDesktop(dt);
   // arena bounds
   const r=Math.hypot(rig.position.x,rig.position.z);
   if(r>74){rig.position.x*=74/r;rig.position.z*=74/r;}
   if(rig.position.y<-6){rig.position.copy(SPAWN);vel.set(0,0,0);}
   try{updateAvatar(dt);}catch(e){if(!window._ae){window._ae=1;status('Avatar error: '+e.message);}}
-  secretStep(dt);shopStep(dt);roleStep(dt);powerStep(dt);netStep(dt);ccTick();
+  secretStep(dt);shopStep(dt);roleStep(dt);powerStep(dt);
   renderer.render(scene,camera);
 });
 </script>
